@@ -49,6 +49,9 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
     if (!shown) return
     if (open) {
       if (!dialog.current?.open) dialog.current?.showModal()
+      // Opened again before it had left: drop what a pull had moved.
+      dialog.current?.style.removeProperty('--pulled')
+      dialog.current?.querySelector<HTMLElement>('.glass-window__card')?.style.removeProperty('translate')
       return
     }
     const timer = setTimeout(() => {
@@ -63,9 +66,11 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
     const part = (name: string) => dialog.current!.querySelector<HTMLElement>(`.glass-window__${name}`)!
     const card = part('card')
     const stop = startSheetDrag({ dialog: dialog.current!, card, bar: part('bar'), scroll: part('scroll') }, () => close.current())
-    // The glass took its picture of the page on the way in: take it again in place.
+    // The glass took its picture of the page on the way in: take it again in
+    // place, the card's and each button's, which listen on their own.
     const settle = (event: AnimationEvent) => {
-      if (event.target === card) card.dispatchEvent(new Event('glass-measure'))
+      if (event.target !== card) return
+      for (const host of [card, ...card.querySelectorAll('[data-glass-host]')]) host.dispatchEvent(new Event('glass-measure'))
     }
     card.addEventListener('animationend', settle)
     return () => {

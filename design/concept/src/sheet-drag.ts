@@ -10,6 +10,7 @@ const FAR = 0.3     // share of the card's height that is far enough to close it
 const FAST = 0.5    // px per ms; a flick this quick closes it from anywhere
 const STIFF = 0.12  // how much of a pull upwards it follows
 const BACK = 400    // ms
+const FLICK = 24    // px; less than this is a slip of the hand, however quick
 
 type Parts = { dialog: HTMLElement; card: HTMLElement; bar: HTMLElement; scroll: HTMLElement }
 
@@ -23,7 +24,10 @@ export function startSheetDrag({ dialog, card, bar, scroll }: Parts, onClose: ()
   let speed = 0
   let last = { y: 0, time: 0 }
 
+  const leaving = () => 'leaving' in dialog.dataset
+
   const begin = (y: number, time: number) => {
+    if (leaving()) return
     from = y
     offset = speed = 0
     last = { y, time }
@@ -44,8 +48,9 @@ export function startSheetDrag({ dialog, card, bar, scroll }: Parts, onClose: ()
     if (from === null) return
     from = null
     delete dialog.dataset.dragging
+    if (leaving()) return // closed by the cross or Esc while being pulled
     if (time - last.time > 80) speed = 0 // it was held still before it was let go
-    const closes = !cancelled && offset > 0 && (speed > FAST || (offset > card.offsetHeight * FAR && speed > -FAST))
+    const closes = !cancelled && offset > 0 && ((speed > FAST && offset > FLICK) || (offset > card.offsetHeight * FAR && speed > -FAST))
     if (closes) {
       onClose() // the window leaves from where it is
       return
@@ -57,12 +62,17 @@ export function startSheetDrag({ dialog, card, bar, scroll }: Parts, onClose: ()
   }
 
   bar.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button, a')) return
+    if (!event.isPrimary || event.button !== 0 || event.ctrlKey || (event.target as Element).closest('button, a')) return
     bar.setPointerCapture(event.pointerId)
     begin(event.clientY, event.timeStamp)
   }, { signal })
   bar.addEventListener('pointermove', (event) => {
-    if (event.isPrimary) move(event.clientY, event.timeStamp)
+    if (!event.isPrimary) return
+    if (!event.buttons) end(event.timeStamp, true) // the release never reached the page
+    else move(event.clientY, event.timeStamp)
+  }, { signal })
+  bar.addEventListener('lostpointercapture', (event) => {
+    if (event.isPrimary) end(event.timeStamp, true)
   }, { signal })
   bar.addEventListener('pointerup', (event) => {
     if (event.isPrimary) end(event.timeStamp)

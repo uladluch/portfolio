@@ -204,10 +204,8 @@ const frag = (count: number) => `#version 300 es
       vec2 local = vec2((along - float(index)) * uPitch, src.y - uRise);
       float dist = box((abs(local) - uCard * 0.5) * toScreen, corner);
       float share = 1.0 - smoothstep(-soft, soft, dist);
-      if (uGone > 0.0 && !inPhone) { // only the two beside the phone's own
-        float off = abs(float(index) - uHome);
-        if (off < 0.5 || off > 1.5) continue;
-      }
+      // Beside the phone, its own work has no copy.
+      if (uGone > 0.0 && !inPhone && abs(float(index) - uHome) < 0.5) continue;
       if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * vec2(1.0, -1.0), texels), 1.0) * share;
     }
     return sum / max(sum.a, 1.0) * kept;
@@ -234,7 +232,10 @@ const frag = (count: number) => `#version 300 es
   // The ring at this pixel. \`ahead\` is measured the way it travels, so its
   // colour and its trough always trail it; turned back midway, the two ways
   // fade into each other.
-  float bump(float x, float middle, float width) { return exp(-pow((x - middle) / width, 2.0)); }
+  float bump(float x, float middle, float width) {
+    float t = (x - middle) / width; // may be negative, which pow() cannot take
+    return exp(-t * t);
+  }
   float body(float ahead) {
     return ahead > 0.0 ? bump(ahead, 0.0, uTail * 0.09) : pow(max(1.0 + ahead / uTail, 0.0), 2.3);
   }
