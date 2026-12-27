@@ -36,7 +36,10 @@
                       // about 0.005. Positive bends red the most, for a blue outer fringe;
                       // real glass bends blue the most, which is a negative value here
     depth: 1.2,       // from the face of the glass to the belt, in window heights
-    frost: 0.05       // roughness of the glass at the rim: its blur, in window heights
+    frost: 0.05,      // roughness of the glass at the rim: its blur, in window heights
+    aside: 0.5,       // opacity of the works beside the phone, so that the phone leads
+    corner: 0.094,    // corner radius of a work, in its widths; 34 pt in the phone
+    glow: 0.85        // strength of the blurred shadow under the work in the phone
   };
 
   const GAP = 0.177;        // space between works, in work widths
@@ -90,6 +93,10 @@
     uniform float uDispersion;
     uniform float uDepth;          // css px
     uniform float uFrost;          // css px
+    uniform vec2  uPhone;          // half width of the phone's screen and of the phone, css px
+    uniform float uAside;
+    uniform float uCorner;         // css px
+    uniform float uGlow;
     uniform vec3  uBg;
     uniform sampler2DArray uCovers;
 
@@ -129,11 +136,34 @@
                    + textureLod(uCovers, vec3(uv + o * vec2( 1.0, -0.4), layer), lod).rgb);
     }
 
+    // Signed distance to a box with continuous corners, as on Apple's hardware:
+    // they start 1.5 radii from the corner and pass through where a circle would.
+    float box(vec2 fromEdge, float corner) {
+      vec2 d = fromEdge + corner;
+      vec2 c = pow(max(d, 0.0), vec2(3.2));
+      return pow(c.x + c.y, 1.0 / 3.2) + min(max(d.x, d.y), 0.0) - corner;
+    }
+
+    // The shadow of the work in the phone: the cover itself, blurred, a little
+    // smaller and lower. It fades as the work leaves the centre.
+    vec4 glow(vec2 p) {
+      float along = p.x / uPitch + uPos;
+      float index = floor(along + 0.5);
+      float unit = uCard.x / 361.0; // one iOS point
+      vec2 local = vec2((along - index) * uPitch, p.y - uRise + 18.0 * unit);
+      vec2 size = uCard * 0.5 - vec2(10.0, 8.0) * unit;
+      float share = 1.0 - smoothstep(-24.0 * unit, 24.0 * unit, box(abs(local) - size, uCorner * 1.5));
+      share *= uGlow * max(1.0 - 2.0 * abs(index - uPos), 0.0) * (1.0 - smoothstep(uPhone.x * 0.96, uPhone.x, abs(p.x)));
+      if (share <= 0.0) return vec4(0.0);
+      vec2 uv = clamp(vec2(0.5) + local / uCard * vec2(1.0, -1.0), 0.04, 0.96);
+      return vec4(cover(int(index), uv, float(textureSize(uCovers, 0).x) * 0.12), 1.0) * share;
+    }
+
     // The flat belt at src. toBelt maps a step on the screen to one on the belt,
     // so edges are equally soft on the screen however the glass stretches them.
     vec4 belt(vec2 src, mat2 toBelt, float blur) {
       float soft = max(blur, 0.6);
-      float radius = max(uCard.x * 0.035, soft); // any less and a soft corner shows its diagonal
+      float corner = max(uCorner * 1.5, soft); // any less and a soft corner shows its diagonal
       float along = src.x / uPitch + uPos;
       int nearest = int(floor(along + 0.5));
       float grain = float(textureSize(uCovers, 0).x) / uCard.x; // texels per belt px
@@ -146,8 +176,7 @@
       for (int i = -1; i <= 1; i++) {
         int index = nearest + i;
         vec2 local = vec2((along - float(index)) * uPitch, src.y - uRise);
-        vec2 d = (abs(local) - uCard * 0.5) * toScreen + radius;
-        float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+        float dist = box((abs(local) - uCard * 0.5) * toScreen, corner);
         float share = 1.0 - smoothstep(-soft, soft, dist);
         if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * vec2(1.0, -1.0), texels), 1.0) * share;
       }
@@ -157,7 +186,10 @@
     void main() {
       vec2 p = gl_FragCoord.xy / uDpr - uSize * 0.5;
       if (abs(p.x) <= uFlat) {
-        outColor = belt(p, mat2(1.0), 0.0);
+        vec4 b = belt(p, mat2(1.0), 0.0);
+        b += glow(p) * (1.0 - b.a);
+        // The works dim behind the phone's frame, so the change is never seen.
+        outColor = b * mix(1.0, uAside, smoothstep(uPhone.x, uPhone.y, abs(p.x)));
         return;
       }
 
@@ -189,7 +221,7 @@
       // Colour already includes the page behind it. Fade the layer in over the
       // first few pixels of cover so untouched page stays untouched.
       float alpha = smoothstep(0.0, 0.02, seen);
-      outColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha);
+      outColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha) * uAside;
     }`;
 
   const shader = (type, source) => {
@@ -317,6 +349,10 @@
     gl.uniform1f(uniforms.uIor, LOOK.ior);
     gl.uniform1f(uniforms.uDispersion, LOOK.dispersion);
     gl.uniform1f(uniforms.uDepth, LOOK.depth * h);
+    gl.uniform2f(uniforms.uPhone, phoneHalf * 457 / 495, phoneHalf);
+    gl.uniform1f(uniforms.uAside, LOOK.aside);
+    gl.uniform1f(uniforms.uCorner, LOOK.corner * side);
+    gl.uniform1f(uniforms.uGlow, LOOK.glow);
     gl.uniform1f(uniforms.uFrost, LOOK.frost * Math.min(h, zone * 2.9));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };

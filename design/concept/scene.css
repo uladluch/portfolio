@@ -207,6 +207,7 @@ html, body {
   width: calc(var(--screen-w) - var(--pt) * 32);
   height: calc(var(--screen-h) - var(--pt) * (179 + 107));
   transform: translateX(-50%);
+  border-radius: calc(var(--pt) * 34);
   cursor: grab;
 }
 .grip:active { cursor: grabbing; }
