@@ -27,6 +27,7 @@
 
   const GAP = 0.122;        // space between works, in work widths
   const WHEEL_STEP = 480;   // px of wheel travel that moves the belt by one work
+  const NOTCH = 80;         // a gesture that opens with this many px is a clicky mouse wheel
   const COMMIT = 0.12;      // past this share of a step, letting go carries on to the next work
   const REST_AFTER = 110;   // ms without wheel events before the belt settles
   const STIFFNESS = 8.5;    // of the critically damped spring the belt rides on
@@ -272,15 +273,20 @@
   };
 
   let restTimer = null;
+  let scrolling = false;
+  let notched = false;
 
   scene.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scene.clientHeight : 1;
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    target += delta * unit / WHEEL_STEP;
+    const px = delta * unit;
+    if (!scrolling) { scrolling = true; notched = Math.abs(px) >= NOTCH; }
+    // Trackpads move the belt freely; each click of a mouse wheel is one work.
+    target += notched ? Math.sign(px) : px / WHEEL_STEP;
     clearTimeout(restTimer);
-    restTimer = setTimeout(settle, REST_AFTER);
+    restTimer = setTimeout(() => { scrolling = false; settle(); }, REST_AFTER);
     wake();
   }, { passive: false });
 
@@ -289,6 +295,7 @@
   scene.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     clearTimeout(restTimer);
+    scrolling = false;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: target };
     scene.setPointerCapture(event.pointerId);
   });
@@ -314,6 +321,7 @@
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     clearTimeout(restTimer);
+    scrolling = false;
     settleOn(home + KEYS[event.key]);
   });
 
