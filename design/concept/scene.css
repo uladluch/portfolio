@@ -136,6 +136,7 @@ html, body {
 .toolbar__bar {
   display: flex;
   justify-content: space-between;
+  visibility: hidden; /* no actions yet; the row keeps its height, as on a device */
 }
 
 .toolbar__bar button {
