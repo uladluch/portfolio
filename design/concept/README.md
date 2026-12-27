@@ -13,6 +13,8 @@ npm run build    # type check, then the site in dist/
   plays the ring that takes them away when another section is up (`Scene.wave`
   and `Scene.gone(0.5)` in the console tune and hold it). The phone's screen
   takes a light tint from the work in it (`Scene.look.tint`, 0 is white).
+- At 600 px wide and less the site is the app alone: no bezel, logo, company line
+  or works around it (end of `src/scene.css`).
 - `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.
 - `src/liquid-glass/` are untouched copies from https://liquidglass.onemorethink.dev (MIT).
 - `src/tokens.css` is generated from the luch.dev `main.css`: run `npm run tokens` in the repository root.

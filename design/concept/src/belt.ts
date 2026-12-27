@@ -81,6 +81,7 @@ const frag = (count: number) => `#version 300 es
   uniform float uDpr;
   uniform float uPos;            // which work is centred; fractional while moving
   uniform vec2  uCard;           // width and height of a work, css px
+  uniform vec2  uFit;            // the part of a cover it shows: cropped, never stretched
   uniform float uRise;           // how far its centre is above the window's, css px
   uniform float uPitch;          // distance between two works, css px
   uniform float uFlat;           // half width of the undistorted middle, css px
@@ -171,7 +172,7 @@ const frag = (count: number) => `#version 300 es
     float share = 1.0 - smoothstep(-24.0 * unit, 24.0 * unit, box(abs(local) - size, uCorner * 1.5));
     share *= uGlow * (uEmpty > 0.0 && inPhone ? 0.0 : 1.0) * max(1.0 - 2.0 * abs(index - uPos), 0.0) * (1.0 - smoothstep(uPhone.x * 0.96, uPhone.x, abs(p.x)));
     if (share <= 0.0) return vec4(0.0);
-    vec2 uv = clamp(vec2(0.5) + local / uCard * vec2(1.0, -1.0), 0.04, 0.96);
+    vec2 uv = clamp(vec2(0.5) + local / uCard * uFit * vec2(1.0, -1.0), 0.04, 0.96);
     return vec4(cover(int(index), uv, float(textureSize(uCovers, 0).x) * 0.12), 1.0) * share;
   }
 
@@ -208,7 +209,7 @@ const frag = (count: number) => `#version 300 es
       float share = 1.0 - smoothstep(-soft, soft, dist);
       // Beside the phone, its own work has no copy.
       if (uGone > 0.0 && !inPhone && abs(float(index) - uHome) < 0.5) continue;
-      if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * vec2(1.0, -1.0), texels), 1.0) * share;
+      if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * uFit * vec2(1.0, -1.0), texels), 1.0) * share;
     }
     return sum / max(sum.a, 1.0) * kept;
   }
@@ -471,6 +472,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     gl.uniform1f(uniforms.uDpr, dpr);
     gl.uniform1f(uniforms.uPos, pos);
     gl.uniform2f(uniforms.uCard, side, card.height);
+    let shape = side / card.height / (COVER[0] / COVER[1]);
+    if (Math.abs(shape - 1) < 0.01) shape = 1; // the drawn phone's, a hair off the covers'
+    gl.uniform2f(uniforms.uFit, Math.min(1, shape), Math.min(1, 1 / shape));
     gl.uniform1f(uniforms.uRise, (above - below) / 2);
     gl.uniform1f(uniforms.uPitch, pitch);
     gl.uniform1f(uniforms.uFlat, flat);
@@ -495,7 +499,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     const screenHalf = phoneHalf * 457 / 495, lip = (phoneHalf - screenHalf) / 2;
     const bodyX = screenHalf + lip, bodyY = bezel.offsetHeight / 2 * 992 / 1024 + lip;
     gl.uniform2f(uniforms.uBody, bodyX, bodyY);
-    gl.uniform1f(uniforms.uBodyCorner, screenHalf * 2 * 0.16 + lip);
+    // On a phone there is no bezel, and the screen is the window, corners and all.
+    const bare = getComputedStyle(bezel).visibility === 'hidden';
+    gl.uniform1f(uniforms.uBodyCorner, bare ? 0 : screenHalf * 2 * 0.16 + lip);
     // The ring starts past the far corners.
     const far = Math.hypot(Math.max(0, w / 2 - bodyX), Math.max(0, h / 2 - bodyY)) + 60;
     const ramp = (from: number, to: number) => { const t = Math.min(1, Math.max(0, (at - from) / (to - from))); return t * t * (3 - 2 * t); };
@@ -566,7 +572,22 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
       mirrored = shown;
       scene.dispatchEvent(new Event('scroll'));
     }
-    if (more) wake(); else lastTime = null;
+    if (more) wake(); else { lastTime = null; dress(); }
+  };
+
+  // On a phone the screen's tint also goes to the page under the browser's bars
+  // and to the bars themselves: the colour at the top of the screen, taken once
+  // the belt rests. Elsewhere, and in the other sections, they stay plain.
+  const theme = document.querySelector('meta[name="theme-color"]')!;
+  const pixel = new Uint8Array(4);
+  const dress = () => {
+    let color = '';
+    if (shown && draw === drawBelt && getComputedStyle(bezel).visibility === 'hidden' && !gl.isContextLost()) {
+      gl.readPixels(canvas.width >> 1, canvas.height - 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      if (pixel[3] === 255) color = `rgb(${pixel[0]} ${pixel[1]} ${pixel[2]})`;
+    }
+    document.documentElement.style.background = document.body.style.background = color;
+    theme.setAttribute('content', color || 'rgb(' + background.map((c) => Math.round(c * 255)).join(' ') + ')');
   };
 
   const wake = () => { if (frameId === null) frameId = requestAnimationFrame(frame); };
