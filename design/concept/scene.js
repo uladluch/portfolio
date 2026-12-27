@@ -25,7 +25,7 @@
     film: 0.85      // strength of the sky-blue and rose fringe
   };
 
-  const GAP = 0.122;        // space between works, in work widths
+  const GAP = 0.177;        // space between works, in work widths
 
   // Every scroll gesture moves the belt by exactly one work. The centred work
   // holds: it gives a little under the finger, then lets go all at once.

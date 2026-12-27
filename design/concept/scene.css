@@ -196,15 +196,16 @@ html, body {
   height: auto;
 }
 
-/* The work inside the phone, from under the title to just above the tab bar.
+/* The work inside the phone: as wide as the content, 16 from each side like the
+   title, and 24 clear of the title and of the tab bar.
    scene.js draws every work of the belt at this size, and this is the one place
    a mouse can take hold of it. */
 .grip {
   position: absolute;
   left: 50%;
-  top: calc(50% - var(--screen-h) / 2 + var(--pt) * 165);
-  width: var(--screen-w);
-  height: calc(var(--screen-h) - var(--pt) * (165 + 99));
+  top: calc(50% - var(--screen-h) / 2 + var(--pt) * 179);
+  width: calc(var(--screen-w) - var(--pt) * 32);
+  height: calc(var(--screen-h) - var(--pt) * (179 + 107));
   transform: translateX(-50%);
   cursor: grab;
 }
