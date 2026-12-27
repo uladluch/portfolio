@@ -1,0 +1,126 @@
+/* Generated from main.css by tools/sync-tokens.js. Edit the tokens there. */
+
+:root {
+  /* Palette — the full neutral ramp plus the single accent used by the
+     artwork. 400, 600 and 950 are reserves with no consumers yet; nothing
+     outside this block should name a raw colour. */
+  --white:    #ffffff;
+  --gray-50:  #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --gray-900: #111827;
+  --gray-950: #030712;
+  --blue-300: #65bcff;
+
+  /* Surfaces */
+  --bg:              var(--gray-50);
+  --surface:         var(--gray-100);
+  --surface-sunken:  var(--gray-200);
+  --surface-raised:  var(--white);
+  --surface-inverse: var(--gray-900);
+  --surface-inverse-hover: var(--gray-800);
+
+  /* Text */
+  --ink:         var(--gray-900);
+  --ink-soft:    var(--gray-700);
+  --ink-muted:   var(--gray-500);
+  --ink-inverse: var(--gray-50);
+
+  /* Lines */
+  --line:         var(--gray-200);
+  --line-strong:  var(--gray-300);
+  --line-inverse: var(--gray-800);
+
+  /* Accent */
+  --accent: var(--blue-300);
+
+  /* Code syntax — scoped to .code-block only, a muted editor-style palette
+     for token colour. Not part of the general UI palette above; nothing
+     outside a code block should reach for these. */
+  --code-keyword:   #cf222e;
+  --code-type:      #6639ba;
+  --code-string:    #032f62;
+  --code-attribute: #116329;
+
+  /* Translucent ground for the blurred page flag. */
+  --scrim: rgba(249, 250, 251, 0.72);
+
+  /* Radii */
+  --radius-button: 999px;
+  --radius-pill: 24px;
+
+  /* Type — four sizes, each in two weights, Default and Emphasized. Pair a
+     role with the family:  font: var(--text-body) var(--font-sans);
+     Default weight climbs as size drops, so small text keeps its colour,
+     and Emphasized is always one step up from its Default. */
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --text-headline:           500 36px/44px;  /* case study H1 — pairs with --tracking-tight */
+  --text-headline-emphasized: 600 36px/44px;
+
+  --text-heading:            500 32px/40px;  /* case study H2 — pairs with --tracking-tight */
+  --text-heading-emphasized: 600 32px/40px;
+
+  --text-display:            500 28px/36px;  /* page title — pairs with --tracking-tight */
+  --text-display-emphasized: 600 28px/36px;
+
+  --text-title:              500 20px/28px;  /* aside block titles — pairs with --tracking-tight */
+  --text-title-emphasized:   600 20px/28px;
+
+  --text-body:               400 16px/24px;  /* running copy            */
+  --text-body-emphasized:    500 16px/24px;  /* standfirst, page flag   */
+
+  /* One step below body, still reading text: 400 weight and leading to
+     match. --text-ui is the same size but a 500-weight interface role with
+     tighter leading, which is wrong for prose. */
+  --text-reading:            400 14px/22px;  /* case study copy         */
+  --text-reading-emphasized: 500 14px/22px;
+
+  --text-ui:                 500 14px/20px;  /* nav, tags               */
+  --text-ui-emphasized:      600 14px/20px;  /* buttons                 */
+
+  --text-small:              500 12px/20px;  /* colophon, fine print    */
+  --text-small-emphasized:   600 12px/20px;  /* section labels — caps + --tracking-wide */
+
+  --text-code:               400 14px/22px;  /* code block — pairs with --font-mono */
+
+  --tracking-tight: -0.02em;
+  --tracking-wide:  1px;
+
+  /* Spacing — a 4px scale. --gutter is the page's base inset, an alias of
+     --space-4. Values off the scale in the rules below are component
+     geometry (dot, flag, marquee), not rhythm. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Icons — Lucide-sourced, 24x24 viewBox. Weight is emulated with
+     stroke-width rather than a second file, echoing --text-*-emphasized.
+     Three sizes pair with the three body-ish text roles they sit next to:
+     default with UI text, sm with body-emphasized, xs with small/fine. */
+  --icon-size: 20px;
+  --icon-size-sm: 16px;
+  --icon-size-xs: 14px;
+  --icon-stroke: 2;
+  --icon-stroke-emphasized: 2.5;
+
+  /* Metrics */
+  --gutter: var(--space-4);
+  --topbar-height: 48px;
+  --container-max: 1160px;
+  --sidebar-width: 386px;
+  --article-width: 598px;
+  --stage-aspect: 862 / 655;
+  --stage-visible-height: 500px;
+}

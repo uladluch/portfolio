@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "preview": "node tools/preview.js",
+    "tokens": "node tools/sync-tokens.js",
     "lint:case": "node tools/lint-case.js"
   },
   "devDependencies": {
