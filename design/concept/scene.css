@@ -7,7 +7,7 @@
 :root {
   color-scheme: light;
   /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
-  --phone-h: min(86vh, 127vw);
+  --phone-h: min(80vh, 127vw);
   --phone-w: calc(var(--phone-h) * 495 / 1024);
   --screen-w: calc(var(--phone-w) * 457 / 495);
   --screen-h: calc(var(--phone-h) * 992 / 1024);
@@ -17,7 +17,7 @@
 
 @supports (height: 1dvh) {
   :root {
-    --phone-h: min(86dvh, 127vw);
+    --phone-h: min(80dvh, 127vw);
     --strip: calc((100dvh - var(--phone-h)) / 2);
   }
 }
