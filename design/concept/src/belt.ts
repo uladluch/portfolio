@@ -12,7 +12,7 @@
  * and nothing is painted on top.
  */
 import type { Work } from './works'
-import { sound } from './haptics';
+import { SOUND, back, give, seated, sound, travel } from './sound';
 import { WORD } from './word-lens';
 
 const COVER = [828, 1300] as const; // px a cover is kept at; the shape of the work in the phone
@@ -539,6 +539,8 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
   let draw = drawBelt;
 
   let arriving = false; // a new work is on its way to the phone
+  let seating = false;  // and has yet to be heard to click in
+  let giving = false;   // the centred work has begun to give
 
   let frameId: number | null = null;
   let lastTime: number | null = null;
@@ -547,6 +549,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     frameId = null;
     const dt = Math.min(0.05, lastTime === null ? 1 / 60 : (now - lastTime) / 1000);
     lastTime = now;
+    const was = pos;
 
     if (calm.matches) {
       pos = target; velocity = 0;
@@ -560,7 +563,13 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
       if (Math.abs(pos - target) < 0.0002 && Math.abs(velocity) < 0.002) { pos = target; velocity = 0; }
     }
 
-    // All but there: it is felt and heard.
+    if (!calm.matches && shown) travel(was, pos, target, dt);
+    if (seating && Math.abs(pos - target) < SOUND.seat) {
+      seating = false;
+      if (shown) seated();
+    }
+
+    // All but there: it is felt.
     if (arriving && Math.abs(pos - target) < 0.015) {
       arriving = false;
       if (shown) onArrive();
@@ -610,7 +619,8 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
 
   const settleOn = (index: number, force = 0) => {
     target = home = index;
-    arriving = true;
+    arriving = seating = true;
+    giving = false;
     onSettle(wrap(index), force);
     wake();
   };
@@ -618,6 +628,18 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
   const windowIsOpen = () => document.querySelector('dialog[open]') !== null;
 
   const step = (direction: number, force = 0) => settleOn(home + direction, force);
+  const gives = () => {
+    if (!giving) give();
+    giving = true;
+  };
+  // A half-made push is let go of.
+  const drop = () => {
+    target = home;
+    push(0);
+    if (giving) back();
+    giving = false;
+    wake();
+  };
   const push = (by: number) => onPush(Math.max(-1, Math.min(1, by)), wrap(home + Math.sign(by)));
 
   /* A trackpad keeps sending events long after the fingers have left it. Those
@@ -654,7 +676,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     if (covered) {
       clearTimeout(wheel.timer);
       Object.assign(wheel, { travel: 0, spent: true, level: size, sign });
-      if (target !== home) { target = home; push(0); wake(); } // a half-made push is dropped
+      if (target !== home) drop();
       return;
     }
 
@@ -672,7 +694,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     clearTimeout(wheel.timer);
     wheel.timer = window.setTimeout(() => {
       endWheel();
-      if (target !== home) { target = home; push(0); wake(); }
+      if (target !== home) drop();
     }, LET_GO);
 
     if (wheel.spent || now - wheel.moved <= FEEL.hold) return;
@@ -691,6 +713,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     } else {
       push(wheel.travel / FEEL.push);
       target = home + FEEL.give * wheel.travel / FEEL.push;
+      gives();
       wake();
     }
   }, { passive: false, signal });
@@ -729,6 +752,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     drag.moved = Math.max(-1, Math.min(1, moved));
     target = home + drag.moved;
     push(drag.moved / FEEL.swipe);
+    if (dragged) gives();
     wake();
   }, { signal });
 
@@ -740,7 +764,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     const commit = event.type === 'pointerup' && (flick || Math.abs(moved) > FEEL.swipe);
     const seconds = Math.max(0.05, (event.timeStamp - time) / 1000);
     if (commit) step(Math.sign(moved), Math.min(1, Math.abs(moved) / seconds / 2.5));
-    else if (target !== home) { target = home; push(0); wake(); }
+    else if (target !== home) drop();
   };
   scene.addEventListener('pointerup', release, { signal });
   scene.addEventListener('pointercancel', release, { signal });
@@ -781,6 +805,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     wave: WAVE,
     word: WORD,
     sound,
+    sounds: SOUND,
     gone: (value: number | null) => { held = value; wake(); },
     look: new Proxy(LOOK, { set: (o, key, value) => { Reflect.set(o, key, value); wake(); return true; } }),
     jump: (value: number) => { pos = target = home = value; velocity = 0; wake(); }

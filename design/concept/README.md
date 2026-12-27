@@ -22,14 +22,16 @@ npm run build    # type check, then the site in dist/
   between the phone and the company line.
 - At 600 px wide and less the site is the app alone: no bezel, logo, company line
   or works around it (end of `src/scene.css`).
+- Sound (`src/sound.ts`), only with a mouse or a trackpad, made with Web Audio:
+  ticks as the belt travels, like a watch's crown, a click as a work seats, a
+  button's down and up for taps. It needs one click or key first.
+  `Scene.sound(false)` turns it off and is remembered; on localhost keys 1, 2,
+  3 try other voices.
 - Haptics (`src/haptics.ts`, named moments): a browser's own haptics if it ever
   has them (WICG `navigator.playHaptics`, the only way to a Mac trackpad), else
   Android's vibration. An iPhone ticks only for a real tap on a real switch, so
   `src/haptic-tap.tsx` lays a label over the tabs, the work, the cross and the
   contact button; a swipe or a pull is not felt there. iPads have no motor.
-  A computer with a mouse or a trackpad clicks quietly instead, made with Web
-  Audio, once the page has had a click or a key. `Scene.sound(false)` turns it
-  off and is remembered.
 - `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.
 - `src/liquid-glass/` are untouched copies from https://liquidglass.onemorethink.dev (MIT).
 - `src/tokens.css` is generated from the luch.dev `main.css`: run `npm run tokens` in the repository root.

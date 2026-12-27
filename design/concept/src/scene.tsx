@@ -8,6 +8,7 @@ import { AppBars } from './app-bars'
 import { EmptyState } from './empty-state'
 import { HapticTap } from './haptic-tap'
 import { haptic } from './haptics'
+import { tap } from './sound'
 import bezelImage from './assets/bezel.webp'
 import { startBelt } from './belt'
 import { SystemBars } from './system-bars'
@@ -71,7 +72,7 @@ export function Scene({ works, onOpen, onFocus, onPush }: Props) {
       <div className="phone__screen" />
       <canvas ref={canvas} className="belt" aria-hidden="true" />
       <div className="app">
-        <AppBars section={section} onSectionChange={(next) => { haptic('tick'); setSection(next) }} />
+        <AppBars section={section} onSectionChange={(next) => { haptic('tick'); tap('open'); setSection(next) }} />
         {away && <EmptyState section={section} />}
       </div>
       <SystemBars />

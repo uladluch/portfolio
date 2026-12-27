@@ -7,6 +7,7 @@ import './scene.css'
 
 import { CaseStudy } from './case-study'
 import { haptic } from './haptics'
+import { tap } from './sound'
 import { Colophon, Headline, Mark } from './page-chrome'
 import type { WordLens } from './word-lens'
 import { Scene } from './scene'
@@ -21,12 +22,12 @@ function App() {
       <Mark />
       <Scene
         works={WORKS}
-        onOpen={(next) => { haptic('tick'); setWork(next) }}
+        onOpen={(next) => { haptic('tick'); tap('open'); setWork(next) }}
         onFocus={({ role }, back, force) => word.current?.turn(role, back, force)}
         onPush={({ role }, push) => word.current?.lean(role, push)}
       />
       <Colophon />
-      <CaseStudy work={work} onClose={() => { haptic('tick'); setWork(null) }} />
+      <CaseStudy work={work} onClose={() => { haptic('tick'); tap('close'); setWork(null) }} />
     </>
   )
 }
