@@ -565,7 +565,8 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     if (!calm.matches && shown) travel(was, pos, target, dt);
 
     // All but there: it is felt.
-    if (arriving && Math.abs(pos - target) < 0.015) {
+    // (At home: a new drag or half-made push moves the target off it.)
+    if (arriving && target === home && Math.abs(pos - target) < 0.015) {
       arriving = false;
       if (shown) onArrive();
     }
@@ -811,6 +812,8 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     drag = null;
     endWheel();
     target = home;
+    push(0); // the timer that would have let go of a half-made push is gone
+    giving = false;
     // At rest the ring turns at once; midway it is eased round.
     if (gone === 0 || gone === 1) outward = next ? 1 : 0;
     // The phone changes now, in the same paint as its own content.

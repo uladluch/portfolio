@@ -14,15 +14,19 @@ const feels = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').m
 
 // The tab bar chooses by itself as the finger lifts, and calls off the click
 // that follows, which the switch needs. So that click is kept from the bar; where
-// the bar has not chosen, the tab is pressed for it.
+// the bar has not chosen, the tab is pressed for it. Where it chose another, the
+// finger having slid to it, that choice stands.
 if (feels) {
+  const selected = () => document.querySelector('[role=tab][aria-selected=true]')
+  let before: Element | null = null
+  addEventListener('pointerdown', () => { before = selected() }, true)
   addEventListener('click', (event) => {
     const label = event.target
     if (!(label instanceof HTMLLabelElement) || !label.classList.contains('haptic') || !event.isTrusted || event.detail === 0) return
     const tab = label.closest<HTMLElement>('[role=tab]')
     if (!tab) return
     event.stopImmediatePropagation()
-    if (tab.getAttribute('aria-selected') !== 'true') tab.click()
+    if (selected() === before && tab !== before) tab.click()
   }, true)
 }
 

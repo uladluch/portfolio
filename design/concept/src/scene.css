@@ -459,7 +459,7 @@ html, body {
   .phone__bezel { visibility: hidden; }
 
   .ios,
-  .headline,
+  .headline p, /* its h1 stays, for screen readers and search */
   .masthead .mark,
   .colophon { display: none; }
 

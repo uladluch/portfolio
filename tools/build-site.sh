@@ -4,6 +4,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Only what is committed goes out: a draft or an unreleased picture lying in the
+# folder must not turn up on luch.dev with the next deploy.
+loose=$(git status --porcelain --untracked-files=all -- \
+  ':(glob)*.html' ':(glob)*.css' ':(glob)*.js' ':(glob)*.svg' ':(glob)*.html.md' \
+  llms.txt robots.txt sitemap.xml assets portfolio tools/assetlinks.json tools/video-ranges.js \
+  | grep -v '\.DS_Store$' || true)
+if [ -n "$loose" ]; then
+  printf 'Not committed, so not built (commit it or move it away):\n%s\n' "$loose" >&2
+  exit 1
+fi
+
 rm -rf _site
 mkdir -p _site/.well-known
 find . -maxdepth 1 -type f \
