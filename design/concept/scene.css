@@ -117,6 +117,12 @@ html, body {
   transform: translateX(-50%);
 }
 
+/* As iOS does in apps that ask for it: shown at first, then out of the way. The
+   wait starts once the glass of the tab bar is drawn. */
+.app:has(.tabs [data-glass-tone]) ~ .ios .ios__home { animation: home-hide 0.5s ease-out 3s forwards; }
+
+@keyframes home-hide { to { opacity: 0; } }
+
 /* The app in the phone, drawn by glass.js. Only its controls take the pointer. */
 .app {
   width: var(--screen-w);
@@ -190,14 +196,16 @@ html, body {
   height: auto;
 }
 
-/* The work inside the phone: the one place a mouse can take hold of the belt. */
+/* The work inside the phone, from under the title to just above the tab bar.
+   scene.js draws every work of the belt at this size, and this is the one place
+   a mouse can take hold of it. */
 .grip {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% - var(--screen-h) / 2 + var(--pt) * 165);
   width: var(--screen-w);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  height: calc(var(--screen-h) - var(--pt) * (165 + 99));
+  transform: translateX(-50%);
   cursor: grab;
 }
 .grip:active { cursor: grabbing; }

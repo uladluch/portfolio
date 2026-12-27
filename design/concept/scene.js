@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * The belt: a row of square works sliding through a phone that stands still.
+ * The belt: a row of works sliding through a phone that stands still.
  * Scrolling moves the belt, never the page, and it always comes to rest with
  * one work filling the phone's width.
  *
@@ -9,7 +9,7 @@
  * neighbours the picture is pulled towards the left and right rims of the
  * window: it fans out vertically, stretches sideways, loses focus and splits
  * into coloured fringes. Each pixel works backwards from the bent picture to
- * the flat belt, so the squares stay plain squares until the last step.
+ * the flat belt, so the works stay plain rectangles until the last step.
  */
 (() => {
   // Placeholders for the covers, in belt order. The belt loops.
@@ -17,7 +17,7 @@
 
   // Tune live from the console: Scene.look.fan = 1.3
   const LOOK = {
-    fan: 1.085,     // height of the belt at the rim, in window heights
+    fan: 1.085,     // height of the belt at the rim, in window heights, at least
     curve: 2.1,     // how late the bend sets in; higher keeps the middle flat for longer
     maxPull: 0.75,  // most sideways stretch at the rim, as a fraction of the bent zone
     blur: 0.1,      // softness at the rim, in window heights
@@ -43,7 +43,6 @@
 
   const scene = document.querySelector('.scene');
   const canvas = scene.querySelector('.belt');
-  const screenEl = scene.querySelector('.phone__screen');
   const grip = scene.querySelector('.grip');
   const bezel = scene.querySelector('.phone__bezel');
   const status = scene.querySelector('[aria-live]');
@@ -64,7 +63,8 @@
     uniform vec2  uSize;           // window, css px
     uniform float uDpr;
     uniform float uPos;            // which work is centred; fractional while moving
-    uniform float uSide;           // side of a square, css px
+    uniform vec2  uCard;           // width and height of a work, css px
+    uniform float uRise;           // how far its centre is above the window's, css px
     uniform float uPitch;          // distance between two works, css px
     uniform float uFlat;           // half width of the undistorted middle, css px
     uniform float uAmp;            // extra vertical scale at the rim
@@ -79,7 +79,7 @@
 
     out vec4 outColor;
 
-    // One work, looked up in its own 0..1 square. Covers will be sampled here.
+    // One work, looked up in its own 0..1 box. Covers will be sampled here.
     vec3 work(int index, vec2 uv) {
       return uWorks[((index % WORKS) + WORKS) % WORKS];
     }
@@ -103,18 +103,18 @@
       vec2 scale = vec2(wide, fan / sqrt(1.0 + lean * lean));
 
       float soft = max(uBlur * t * t, 0.6);
-      float radius = uSide * 0.035;
+      float radius = uCard.x * 0.035;
       float along = src.x / uPitch + uPos;
       int nearest = int(floor(along + 0.5));
 
       vec4 sum = vec4(0.0);
       for (int i = -1; i <= 1; i++) {
         int index = nearest + i;
-        vec2 local = vec2((along - float(index)) * uPitch, src.y);
-        vec2 d = (abs(local) - uSide * 0.5) * scale + radius;
+        vec2 local = vec2((along - float(index)) * uPitch, src.y - uRise);
+        vec2 d = (abs(local) - uCard * 0.5) * scale + radius;
         float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
         float cover = 1.0 - smoothstep(-soft, soft, dist);
-        if (cover > 0.0) sum += vec4(work(index, local / uSide + 0.5), 1.0) * cover;
+        if (cover > 0.0) sum += vec4(work(index, local / uCard + 0.5), 1.0) * cover;
       }
       return sum / max(sum.a, 1.0);
     }
@@ -212,7 +212,10 @@
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     gl.viewport(0, 0, pw, ph);
 
-    const side = screenEl.offsetWidth;
+    // The work in the phone, as scene.css places it, sizes the whole belt.
+    const card = grip.getBoundingClientRect();
+    const side = card.width;
+    const above = h / 2 - card.top, below = card.bottom - h / 2;
     const phoneHalf = bezel.offsetWidth / 2;
     pitch = side * (1 + GAP);
 
@@ -223,10 +226,11 @@
     gl.uniform2f(uniforms.uSize, w, h);
     gl.uniform1f(uniforms.uDpr, dpr);
     gl.uniform1f(uniforms.uPos, pos);
-    gl.uniform1f(uniforms.uSide, side);
+    gl.uniform2f(uniforms.uCard, side, card.height);
+    gl.uniform1f(uniforms.uRise, (above - below) / 2);
     gl.uniform1f(uniforms.uPitch, pitch);
     gl.uniform1f(uniforms.uFlat, flat);
-    gl.uniform1f(uniforms.uAmp, Math.max(0, LOOK.fan * h / side - 1));
+    gl.uniform1f(uniforms.uAmp, Math.max(0, LOOK.fan * h / 2 / Math.min(above, below) - 1));
     // Pull so that, at rest, a neighbour's far edge lands on the rim and its
     // blur bleeds out of the window. The wider the window the longer the pull,
     // and the earlier it has to start for the belt never to fold over itself.
@@ -243,7 +247,7 @@
 
   // Without WebGL 2 there is no belt, only the current work in the phone.
   const drawFlat = () => {
-    pitch = screenEl.offsetWidth * (1 + GAP);
+    pitch = grip.offsetWidth * (1 + GAP);
     grip.style.background = WORKS[wrap(Math.round(pos))];
   };
 
@@ -270,7 +274,10 @@
     }
 
     draw();
-    if (pos !== target) wake(); else lastTime = null;
+    if (pos !== target) { wake(); return; }
+    lastTime = null;
+    // The glass bars mirror what is around them, and look again after a scroll.
+    scene.dispatchEvent(new Event('scroll'));
   };
 
   const wake = () => { if (frameId === null) frameId = requestAnimationFrame(frame); };
