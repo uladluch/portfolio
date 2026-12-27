@@ -12,6 +12,7 @@
  * and nothing is painted on top.
  */
 import type { Work } from './works'
+import { sound } from './haptics';
 import { WORD } from './word-lens';
 
 const COVER = [828, 1300] as const; // px a cover is kept at; the shape of the work in the phone
@@ -61,12 +62,7 @@ const FEEL = {
   give: 0.07,     // how far it gives before that, in works
   hold: 320,      // ms a work that has just arrived cannot be scrolled away
   swipe: 0.16,    // share of a step a drag needs to change the work
-  stiffness: 11,  // of the critically damped spring that carries the belt
-  // With a mouse or a trackpad, a work that locks in the phone clicks into it:
-  // it swells by this share and springs back, the more the harder it was sent.
-  click: 0.012,
-  clickRate: 32,  // rad/s of that spring
-  clickDamp: 0.5  // 1 has no way back past rest
+  stiffness: 11   // of the critically damped spring that carries the belt
 };
 const PAUSE = 90;     // ms without wheel events that end a gesture's momentum
 const LET_GO = 350;   // ms without wheel events before a half-made push is forgotten
@@ -479,7 +475,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     gl.uniform2f(uniforms.uSize, w, h);
     gl.uniform1f(uniforms.uDpr, dpr);
     gl.uniform1f(uniforms.uPos, pos);
-    gl.uniform2f(uniforms.uCard, side * (1 + bump.by), card.height * (1 + bump.by));
+    gl.uniform2f(uniforms.uCard, side, card.height);
     let shape = side / card.height / (COVER[0] / COVER[1]);
     if (Math.abs(shape - 1) < 0.01) shape = 1; // the drawn phone's, a hair off the covers'
     gl.uniform2f(uniforms.uFit, Math.min(1, shape), Math.min(1, 1 / shape));
@@ -542,9 +538,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
 
   let draw = drawBelt;
 
-  let arriving: number | null = null; // how hard the work on its way was sent
-  const bump = { by: 0, speed: 0 };   // the click of its arrival
-  const mouse = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 601px)');
+  let arriving = false; // a new work is on its way to the phone
 
   let frameId: number | null = null;
   let lastTime: number | null = null;
@@ -566,20 +560,10 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
       if (Math.abs(pos - target) < 0.0002 && Math.abs(velocity) < 0.002) { pos = target; velocity = 0; }
     }
 
-    if (arriving !== null && Math.abs(pos - target) < 0.03) {
-      if (shown) {
-        onArrive();
-        if (mouse.matches && !calm.matches) bump.speed = FEEL.click * FEEL.clickRate * 1.8 * (1 + 0.6 * arriving);
-      }
-      arriving = null;
-    }
-    if (bump.by || bump.speed) {
-      for (let left = dt; left > 0; left -= 1 / 240) {
-        const h = Math.min(left, 1 / 240);
-        bump.speed -= FEEL.clickRate * (FEEL.clickRate * bump.by + 2 * FEEL.clickDamp * bump.speed) * h;
-        bump.by += bump.speed * h;
-      }
-      if (Math.abs(bump.by) < 0.0004 && Math.abs(bump.speed) < 0.012) bump.by = bump.speed = 0;
+    // All but there: it is felt and heard.
+    if (arriving && Math.abs(pos - target) < 0.015) {
+      arriving = false;
+      if (shown) onArrive();
     }
 
     const goal = shown ? 0 : 1;
@@ -592,7 +576,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     if (Math.abs(way - outward) < 0.01) outward = way;
 
     draw();
-    const more = pos !== target || gone !== goal || bump.speed !== 0;
+    const more = pos !== target || gone !== goal;
     // The glass bars mirror what is around them, and look again after a scroll.
     // The screen's tint changes while the belt moves, and at once with the
     // section, so they are told then, and not only when everything rests.
@@ -626,7 +610,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
 
   const settleOn = (index: number, force = 0) => {
     target = home = index;
-    arriving = force;
+    arriving = true;
     onSettle(wrap(index), force);
     wake();
   };
@@ -796,6 +780,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     feel: FEEL,
     wave: WAVE,
     word: WORD,
+    sound,
     gone: (value: number | null) => { held = value; wake(); },
     look: new Proxy(LOOK, { set: (o, key, value) => { Reflect.set(o, key, value); wake(); return true; } }),
     jump: (value: number) => { pos = target = home = value; velocity = 0; wake(); }
