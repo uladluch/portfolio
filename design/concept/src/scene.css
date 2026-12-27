@@ -255,26 +255,47 @@ html, body {
   height: 100%;
 }
 
-/* Logo above the phone, company line below it: one quiet pair, each the same
-   --gap from the phone, whatever the window. The gap is from what is seen: the
-   13 under the logo's strokes and the 6 over the letters are taken back. */
-.mark,
+/* A heading above the phone, the logo and the company line below it, each side
+   the same --gap from the phone, whatever the window. The gap is from what is
+   seen, the baseline of the heading above and the strokes of the logo below, so
+   the space the boxes keep around those is taken back. The lower group is the
+   taller, and on a low window the gap gives way to it. */
+.headline,
 .colophon {
-  --gap: min(36px, var(--strip) * 0.36);
+  --gap: clamp(6px, var(--strip) - 52px, 32px);
   position: fixed;
   z-index: 1;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: center;
-  color: var(--ink-muted);
+  text-align: center;
   pointer-events: none; /* the belt stays draggable underneath */
 }
 
-.mark { bottom: calc(100% - var(--strip) + var(--gap) - 13px); }
+.headline {
+  bottom: calc(100% - var(--strip) + var(--gap) - 0.24em);
+  padding: 0 var(--space-4);
+  font-size: clamp(16px, min(3.1vh, 5vw), 32px);
+}
 
-.mark a {
-  padding: var(--space-2);
+.headline h1 {
+  margin: 0;
+  font: 500 1em / 1.2 var(--font-sans);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.colophon {
+  top: calc(100% - var(--strip) + var(--gap) - 6.5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: var(--text-small) var(--font-sans);
+  color: var(--ink-muted);
+}
+
+.colophon > a {
+  padding: var(--space-1);
   border-radius: var(--radius-button);
   color: inherit;
   pointer-events: auto;
@@ -282,7 +303,7 @@ html, body {
 
 /* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
    keeps the angle it reached when the pointer leaves. */
-.mark svg {
+.colophon svg {
   display: block;
   animation: mark-spin 11.54s linear infinite paused;
   fill: none;
@@ -292,22 +313,17 @@ html, body {
   stroke-linejoin: round;
 }
 
-.mark a:hover svg { animation-play-state: running; }
+.colophon > a:hover svg { animation-play-state: running; }
 
 @keyframes mark-spin { to { transform: rotate(1turn); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mark svg { animation: none; }
+  .colophon svg { animation: none; }
 }
 
-.colophon {
-  top: calc(100% - var(--strip) + var(--gap) - 6px);
-  font: var(--text-small) var(--font-sans);
-}
+.colophon p { margin: -4px 0 0; }
 
-.colophon p { margin: 0; }
-
-.colophon a {
+.colophon p a {
   color: inherit;
   text-decoration: underline;
   pointer-events: auto;

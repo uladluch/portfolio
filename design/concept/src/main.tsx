@@ -6,7 +6,7 @@ import './glass.css'
 import './scene.css'
 
 import { CaseStudy } from './case-study'
-import { Colophon, Mark } from './page-chrome'
+import { Colophon, Headline } from './page-chrome'
 import { Scene } from './scene'
 import { type Work, WORKS } from './works'
 
@@ -14,7 +14,7 @@ function App() {
   const [work, setWork] = useState<Work | null>(null)
   return (
     <>
-      <Mark />
+      <Headline />
       <Scene works={WORKS} onOpen={setWork} />
       <Colophon />
       <CaseStudy work={work} onClose={() => setWork(null)} />

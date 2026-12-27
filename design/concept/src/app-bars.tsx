@@ -28,7 +28,7 @@ export function AppBars({ section, onSectionChange }: { section: string; onSecti
           <GlassButton aria-label="Leading item">{starIcon}</GlassButton>
           <GlassButton aria-label="Trailing item">{starIcon}</GlassButton>
         </div>
-        <h1 className="toolbar__title">{SECTIONS.find(({ value }) => value === section)?.label}</h1>
+        <h2 className="toolbar__title">{SECTIONS.find(({ value }) => value === section)?.label}</h2>
       </div>
       <div className="tabs">
         <GlassTabBar aria-label="Sections" items={SECTIONS} value={section} onValueChange={onSectionChange} />
