@@ -2,7 +2,8 @@
    scene.js reads --bg too: the belt's fringes blend into the page.
 
    One fixed scene: the page never scrolls, only the belt of works does.
-   Layers, back to front: page, phone screen, belt (canvas), phone bezel. */
+   Layers, back to front: page, phone screen, belt (canvas), iOS
+   status bar and home indicator, phone bezel. */
 :root {
   color-scheme: light;
   /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
@@ -10,6 +11,7 @@
   --phone-w: calc(var(--phone-h) * 495 / 1024);
   --screen-w: calc(var(--phone-w) * 457 / 495);
   --screen-h: calc(var(--phone-h) * 992 / 1024);
+  --pt: calc(var(--screen-w) / 393); /* one iOS point; the screen is 393 wide */
   --strip: calc((100vh - var(--phone-h)) / 2);
 }
 
@@ -42,6 +44,7 @@ html, body {
 .scene:focus { outline: none; }
 
 .scene > .phone__screen,
+.scene > .ios,
 .scene > .phone__bezel {
   position: absolute;
   left: 50%;
@@ -61,6 +64,55 @@ html, body {
 .phone__bezel {
   width: var(--phone-w);
   height: var(--phone-h);
+}
+
+/* System furniture, in iOS points. It stays put while works pass under it. */
+.ios {
+  width: var(--screen-w);
+  height: var(--screen-h);
+  color: #000;
+}
+
+/* Two halves either side of the Dynamic Island, which is part of the bezel. */
+.ios__status {
+  display: flex;
+  justify-content: space-between;
+  height: calc(var(--pt) * 63.5);
+}
+
+.ios__time,
+.ios__icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--pt) * 136);
+}
+
+.ios__time {
+  padding-left: calc(var(--pt) * 10);
+  font: 600 calc(var(--pt) * 17) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+
+.ios__icons {
+  gap: calc(var(--pt) * 7);
+  padding-right: calc(var(--pt) * 10);
+}
+
+.ios__icons svg {
+  flex: none;
+  width: calc(var(--pt) * var(--w));
+  fill: currentColor;
+}
+
+.ios__home {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pt) * 8);
+  width: calc(var(--pt) * 139);
+  height: calc(var(--pt) * 5);
+  border-radius: var(--radius-button);
+  background: currentColor;
+  transform: translateX(-50%);
 }
 
 /* The work inside the phone: the one place a mouse can take hold of the belt. */
