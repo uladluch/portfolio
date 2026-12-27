@@ -1,10 +1,11 @@
+import { contactIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 
-/** The blue button of a toolbar: writes an email. */
+/** The round blue button of a toolbar: writes an email. */
 export function ContactButton() {
   return (
     <GlassButton asChild material="tinted">
-      <a className="contact" href="mailto:hello@luch.dev">Contact me</a>
+      <a className="contact" href="mailto:hello@luch.dev" aria-label="Contact me" title="Contact me">{contactIcon}</a>
     </GlassButton>
   )
 }

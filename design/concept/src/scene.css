@@ -287,15 +287,13 @@ html, body {
   pointer-events: auto;
 }
 
-/* Text Button Prominent of the kit, for a toolbar; one point is one px. */
+/* Button Prominent of the kit, for a toolbar; one point is one px. */
 .contact {
+  width: 44px;
   height: 44px;
-  padding: 0 16px;
+  padding: 0;
   background: #08f; /* Accents/Blue; the glass takes its colour from here */
   color: #fff;
-  font: 400 17px / 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
-  letter-spacing: -0.43px;
-  text-decoration: none;
 }
 
 /* What is in the case study window. The window itself is glass-window.css. */
