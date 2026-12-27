@@ -1,10 +1,12 @@
-/* What stands around the phone: the logo and the heading above it, the company line at the foot of the window. */
+/* What stands around the phone: the logo above it, the company line at the foot of the window. */
 
 const COMPANY = 'https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d'
 
-export function Headline() {
+export function Mark() {
   return (
-    <header className="headline">
+    <header className="masthead">
+      {/* The page's heading, for screen readers and search only. */}
+      <h1>Luch Dev, iOS product designer</h1>
       {/* An empty href reloads the page. */}
       <a className="mark" href="" aria-label="Ulad Luch, reload the page">
         <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
@@ -13,7 +15,6 @@ export function Headline() {
           <path d="M16.394 4.27461C17.94 3.7412 19.6156 4.58113 20.1483 6.12479L21.8421 11.0331C22.3748 12.5768 21.5738 14.2713 20.0279 14.8049C18.4818 15.3384 16.8064 14.4984 16.2737 12.9547L14.5799 8.04636C14.0472 6.50264 14.848 4.80812 16.394 4.27461Z" />
         </svg>
       </a>
-      <h1>Hello, I’m an iOS product designer</h1>
     </header>
   )
 }
