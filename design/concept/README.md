@@ -11,7 +11,8 @@ npm run build    # type check, then the site in dist/
 - `src/main.tsx` puts the page together; `src/works.ts` is the list of works.
 - `src/belt.ts` moves and draws the works (WebGL 2), outside of React. It also
   plays the ring that takes them away when another section is up (`Scene.wave`
-  and `Scene.gone(0.5)` in the console tune and hold it).
+  and `Scene.gone(0.5)` in the console tune and hold it). The phone's screen
+  takes a light tint from the work in it (`Scene.look.tint`, 0 is white).
 - `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.
 - `src/liquid-glass/` are untouched copies from https://liquidglass.onemorethink.dev (MIT).
 - `src/tokens.css` is generated from the luch.dev `main.css`: run `npm run tokens` in the repository root.

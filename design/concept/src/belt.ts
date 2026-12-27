@@ -28,7 +28,8 @@ const LOOK = {
   frost: 0.05,      // roughness of the glass at the rim: its blur, in window heights
   aside: 1,         // opacity of the works beside the phone; below 1 dims them
   corner: 0.094,    // corner radius of a work, in its widths; 34 pt in the phone
-  glow: 0.85        // strength of the blurred shadow under the work in the phone
+  glow: 0.85,       // strength of the blurred shadow under the work in the phone
+  tint: 1           // how much the work in the phone colours the screen around it; 0 is white
 };
 
 // Leaving the works for another section, a ring of light closes in from beyond
@@ -96,6 +97,7 @@ const frag = (count: number) => `#version 300 es
   uniform float uAside;
   uniform float uCorner;         // css px
   uniform float uGlow;
+  uniform float uTint;
   uniform vec3  uBg;
   uniform sampler2DArray uCovers;
   // All 0 while the works rest: none of it is worked out then.
@@ -252,6 +254,18 @@ const frag = (count: number) => `#version 300 es
     outColor = vec4(c * a, a) + outColor * (1.0 - a);
   }
 
+  // The screen around the work takes its colour: the cover averaged down to a
+  // few patches, one work fading into the next. Only hue and a little of the
+  // lightness are kept, so black text stays readable on a dark cover too.
+  vec3 tint(vec2 p) {
+    vec2 uv = clamp(vec2(0.5) + (p - vec2(0.0, uRise)) / (uBody * 2.0) * vec2(1.0, -1.0), 0.2, 0.8);
+    float texels = float(textureSize(uCovers, 0).x) * 0.35;
+    int index = int(floor(uPos));
+    vec3 c = lab(mix(cover(index, uv, texels), cover(index + 1, uv, texels), smoothstep(0.0, 1.0, fract(uPos))));
+    float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    return rgbOf(vec3(mix(1.0, c.x, 0.14 * uTint), c.yz * 0.6 * uTint)) + grain / 255.0;
+  }
+
   void main() {
     vec2 p = gl_FragCoord.xy / uDpr - uSize * 0.5;
     vec2 at = p, out_ = vec2(0.0); // where this pixel is, and the way out of the phone
@@ -274,6 +288,9 @@ const frag = (count: number) => `#version 300 es
     if (abs(p.x) <= uFlat) {
       vec4 b = belt(p, mat2(1.0), 0.0);
       b += glow(p) * (1.0 - b.a);
+      // Under both, the screen itself. Its edge lies inside the bezel.
+      vec2 q = abs(p) - uBody + uBodyCorner;
+      if (uEmpty == 0.0 && length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) < uBodyCorner) b += vec4(tint(p), 1.0) * (1.0 - b.a);
       // The works dim behind the phone's frame, so the change is never seen.
       outColor = b * mix(1.0, uAside, smoothstep(uPhone.x, uPhone.y, abs(p.x)));
       if (waving) shine(at);
@@ -491,6 +508,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     gl.uniform1f(uniforms.uAside, LOOK.aside);
     gl.uniform1f(uniforms.uCorner, LOOK.corner * side);
     gl.uniform1f(uniforms.uGlow, LOOK.glow);
+    gl.uniform1f(uniforms.uTint, LOOK.tint);
     gl.uniform1f(uniforms.uFrost, LOOK.frost * Math.min(h, zone * 2.9));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -502,6 +520,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     const { color } = works[index];
     const image = images[index];
     grip.style.background = image ? `${color} url(${image.src}) center / cover` : color;
+    // The screen takes a plain light tint of the same work.
+    scene.querySelector<HTMLElement>('.phone__screen')!.style.background =
+      shown && LOOK.tint ? `color-mix(in oklab, ${color} ${18 * LOOK.tint}%, white)` : '';
   };
 
   let draw = drawBelt;
