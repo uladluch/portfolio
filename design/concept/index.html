@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="glass.css" />
   <link rel="stylesheet" href="scene.css" />
 </head>
 <body>
@@ -27,7 +28,9 @@
   <main class="scene" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Work">
     <div class="phone__screen"></div>
     <canvas class="belt" aria-hidden="true"></canvas>
-    <div class="ios" aria-hidden="true">
+    <div class="tabs"></div>
+    <!-- data-glass-skip: as in iOS, the glass does not bend the home indicator. -->
+    <div class="ios" aria-hidden="true" data-glass-skip>
       <div class="ios__status">
         <span class="ios__time">9:41</span>
         <span class="ios__icons">
@@ -57,9 +60,10 @@
   </main>
 
   <footer class="colophon">
-    <p><a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d" target="_blank" rel="noopener noreferrer">Luch Dev, NIP: PL1133202275</a>, 2026</p>
+    <p><a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d" target="_blank" rel="noopener noreferrer">Luch Dev, NIP: PL1133202275</a>, © 2026</p>
   </footer>
 
   <script src="scene.js"></script>
+  <script src="glass.js" defer></script>
 </body>
 </html>

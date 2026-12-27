@@ -1,15 +1,21 @@
 {
   "name": "design-luch-dev-glass",
   "private": true,
-  "description": "Builds ../glass.js, the liquid glass controls of the scene. Run `npm install && npm run build` after changing glass.tsx.",
+  "description": "Builds ../glass.js and ../glass.css, the liquid glass tab bar in the phone. Run `npm install && npm run build` after changing anything here.",
   "scripts": {
-    "build": "esbuild glass.tsx --bundle --minify --format=iife --target=es2022 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=none --outfile=../glass.js"
+    "build": "npm run build:js && npm run build:css",
+    "build:js": "esbuild glass.tsx --bundle --minify --format=iife --target=es2022 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=none --outfile=../glass.js",
+    "build:css": "tailwindcss -i glass.css -o ../glass.css --minify"
   },
   "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.5"
   }
 }

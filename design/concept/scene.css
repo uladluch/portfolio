@@ -2,8 +2,8 @@
    scene.js reads --bg too: the belt's fringes blend into the page.
 
    One fixed scene: the page never scrolls, only the belt of works does.
-   Layers, back to front: page, phone screen, belt (canvas), iOS
-   status bar and home indicator, phone bezel. */
+   Layers, back to front: page, phone screen, belt (canvas), glass
+   tab bar, iOS status bar and home indicator, phone bezel. */
 :root {
   color-scheme: light;
   /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
@@ -113,6 +113,33 @@ html, body {
   border-radius: var(--radius-button);
   background: currentColor;
   transform: translateX(-50%);
+}
+
+/* The tab bar floats over the home indicator. The glass library builds it for a
+   real screen, in px; these are its own sizes in the points of this phone. */
+.tabs {
+  position: absolute;
+  left: 50%;
+  bottom: calc((100% - var(--screen-h)) / 2 + var(--pt) * 21);
+  width: calc(var(--pt) * 274);
+  transform: translateX(-50%);
+}
+
+.tabs > div { width: 100% !important; } /* the library sets its width inline */
+
+.tabs [role="tablist"] {
+  height: calc(var(--pt) * 62);
+  touch-action: none;
+}
+
+.tabs [role="tab"] {
+  gap: var(--pt);
+  font: 600 calc(var(--pt) * 10) / 1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+
+.tabs [role="tab"] > span:first-child {
+  width: calc(var(--pt) * 28);
+  height: calc(var(--pt) * 28);
 }
 
 /* The work inside the phone: the one place a mouse can take hold of the belt. */
