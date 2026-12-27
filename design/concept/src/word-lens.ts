@@ -59,7 +59,7 @@ export function createWordLens(line: HTMLElement, first: Role): WordLens {
   let peek = 0                         // above 0 while it only peeks out
   let force = 0
   let glass: { canvas: HTMLCanvasElement; view: GlassView } | null = null
-  let ink = { bg: '#fff', font: '', letter: '0px', fixed: '', colour: { Product: '', Growth: '' }, cap: 18, widths: { Product: 0, Growth: 0 } }
+  let ink = { bg: '#fff', font: '', letter: '0px', fixed: '', colour: { Product: '', Growth: '' }, cap: 18, grow: 1, widths: { Product: 0, Growth: 0 } }
 
   const set = (span: HTMLElement, word: Role | '') => {
     if (span.textContent !== word) span.textContent = word
@@ -89,12 +89,14 @@ export function createWordLens(line: HTMLElement, first: Role): WordLens {
       letter: probe.letterSpacing,
       colour: { Product: style.getPropertyValue('--role-product').trim() || style.color, Growth: style.getPropertyValue('--role-growth').trim() || style.color },
       cap: probe.measureText('H').actualBoundingBoxAscent,
+      // The drop's sizes in px are for a title up to 25px; a bigger one has them bigger too.
+      grow: Math.max(1, parseFloat(style.fontSize) / 25),
       widths: { Product: width('Product'), Growth: width('Growth') },
     }
   }
 
   /** The way's two ends from the slot's middle: just before the word on the right, just past the one on the left. */
-  const ends = () => ({ from: -ink.widths[pair!.right] / 2 - PAST, to: ink.widths[pair!.left] / 2 + PAST })
+  const ends = () => ({ from: -ink.widths[pair!.right] / 2 - PAST * ink.grow, to: ink.widths[pair!.left] / 2 + PAST * ink.grow })
 
   /** Where the drop's middle is, from the slot's left edge; it is the seam too. */
   const seam = () => {
@@ -199,34 +201,35 @@ export function createWordLens(line: HTMLElement, first: Role): WordLens {
       lens: () => {
         const s = clamp(size.x, 0, 1.15)
         if (!pair || s < 0.02) return null
-        const speed = clamp((Math.abs(at.v) / 100) * (ends().to - ends().from) / WORD.speed)
+        const room = { x: ROOM.x * ink.grow, y: ROOM.y * ink.grow }
+        const speed = clamp((Math.abs(at.v) / 100) * (ends().to - ends().from) / (WORD.speed * ink.grow))
         const h = ink.cap * WORD.height
         const unit = (h / 120) * s
         const hx = (h * WORD.width * (1 + WORD.stretch * speed) * s) / 2
         const hy = (h * (1 - WORD.squash * speed) * s) / 2
         // (Room for the longer word, so that the canvas keeps its size as the line changes.)
-        const width = Math.ceil(line.offsetWidth - slot.offsetWidth + Math.max(ink.widths.Product, ink.widths.Growth)) + 2 * ROOM.x
-        const height = line.offsetHeight + 2 * ROOM.y
+        const width = Math.ceil(line.offsetWidth - slot.offsetWidth + Math.max(ink.widths.Product, ink.widths.Growth)) + 2 * room.x
+        const height = line.offsetHeight + 2 * room.y
         const x = slot.offsetLeft + seam()
         const y = slot.offsetTop + slot.offsetHeight / 2
         const box = line.getBoundingClientRect()
         const colour = getGlassEngine()!.resolveColor(ink.bg).slice(0, 3) as [number, number, number]
         return {
-          left: -ROOM.x,
-          top: -ROOM.y,
+          left: -room.x,
+          top: -room.y,
           width,
           height,
           unit,
-          cx: ROOM.x + x,
-          cy: ROOM.y + y,
+          cx: room.x + x,
+          cy: room.y + y,
           hx,
           hy,
           radius: 999,
           bodyX: 0,
-          bevel: WORD.bevel,
+          bevel: WORD.bevel * ink.grow,
           shadow: WORD.shadow * clamp(s),
-          shadowSoftness: 30,
-          shadowOffset: 18,
+          shadowSoftness: 30 * ink.grow,
+          shadowOffset: 18 * ink.grow,
           strength: Math.max(clamp(s), 1e-4),
           color: colour,
           surface: colour,
@@ -234,7 +237,7 @@ export function createWordLens(line: HTMLElement, first: Role): WordLens {
           refraction: {
             paint: (back) => paint(back, canvas, width, height),
             front: false,
-            refract: WORD.refract,
+            refract: WORD.refract * ink.grow,
             magnify: WORD.magnify,
             dispersion: WORD.dispersion,
             blurCenter: 0,

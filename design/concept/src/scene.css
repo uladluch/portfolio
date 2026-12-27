@@ -292,7 +292,8 @@ html, body {
   gap: 0.26em;
   margin: 0;
   font: var(--text-display) var(--font-sans);
-  font-size: clamp(16px, var(--strip) * 0.3, 25px);
+  /* As the logo: beyond a 13-inch screen it grows with the phone. */
+  font-size: clamp(16px, var(--strip) * 0.3, max(25px, var(--phone-h) * 0.0375));
   line-height: 1;
   letter-spacing: var(--tracking-tight);
   color: var(--ink);
@@ -332,7 +333,9 @@ html, body {
   /* Halfway from the phone to the capitals of the company line, 14.5px above
      its foot. --room is what lies between, and the logo leaves 8px each side. */
   --room: calc(var(--strip) - var(--foot) - 14.5px);
-  --mark: min(26px, (var(--room) - 16px) * 1.354);
+  /* 26px on a 13-inch laptop, where the phone is 632px tall; on a bigger screen
+     it keeps that proportion to the phone. */
+  --mark: min(max(26px, var(--phone-h) * 26 / 632), (var(--room) - 16px) * 1.354);
   bottom: calc(var(--foot) + 14.5px);
   height: var(--room);
   display: flex;
@@ -352,7 +355,7 @@ html, body {
 .masthead .mark::after {
   content: "";
   position: absolute;
-  inset: -6px -10px;
+  inset: calc(var(--mark) * -0.23) calc(var(--mark) * -0.385); /* 6px 10px at 26px */
 }
 
 /* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
