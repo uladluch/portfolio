@@ -444,6 +444,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
   // \`gone\` runs from 0 to 1 while another section is up, and back when it is
   // not: the one value the whole transition is played from, either way.
   let shown = true;
+  let mirrored = true;             // what the glass bars were last told of
   let gone = 0;
   let outward = 0;                 // which way the ring goes, eased on a turn
   let held: number | null = null;  // Scene.gone()
@@ -557,10 +558,15 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     if (Math.abs(way - outward) < 0.01) outward = way;
 
     draw();
-    if (pos !== target || gone !== goal) { wake(); return; }
-    lastTime = null;
+    const more = pos !== target || gone !== goal;
     // The glass bars mirror what is around them, and look again after a scroll.
-    scene.dispatchEvent(new Event('scroll'));
+    // The screen's tint changes while the belt moves, and at once with the
+    // section, so they are told then, and not only when everything rests.
+    if (pos !== target || mirrored !== shown || !more) {
+      mirrored = shown;
+      scene.dispatchEvent(new Event('scroll'));
+    }
+    if (more) wake(); else lastTime = null;
   };
 
   const wake = () => { if (frameId === null) frameId = requestAnimationFrame(frame); };
