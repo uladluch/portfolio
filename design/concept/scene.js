@@ -340,9 +340,12 @@
 
   scene.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
+    // A mouse scrolls, and drags only the work in the phone. A finger has no
+    // wheel, so it can swipe anywhere.
+    if (event.pointerType === 'mouse' && !event.target.closest('.grip')) return;
     endWheel();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, moved: 0 };
-    scene.setPointerCapture(event.pointerId);
+    event.target.setPointerCapture(event.pointerId);
   });
 
   scene.addEventListener('pointermove', (event) => {

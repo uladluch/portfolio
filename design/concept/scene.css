@@ -38,9 +38,7 @@ html, body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  cursor: grab;
 }
-.scene:active { cursor: grabbing; }
 .scene:focus { outline: none; }
 
 .scene > .phone__screen,
@@ -64,6 +62,18 @@ html, body {
   width: var(--phone-w);
   height: var(--phone-h);
 }
+
+/* The work inside the phone: the one place a mouse can take hold of the belt. */
+.grip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--screen-w);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+}
+.grip:active { cursor: grabbing; }
 
 .belt {
   position: absolute;
