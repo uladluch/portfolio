@@ -255,14 +255,13 @@ html, body {
   height: 100%;
 }
 
-/* A heading above the phone, the logo and the company line below it, each side
-   the same --gap from the phone, whatever the window. The gap is from what is
-   seen, the baseline of the heading above and the strokes of the logo below, so
-   the space the boxes keep around those is taken back. The lower group is the
-   taller, and on a low window the gap gives way to it. */
+/* A heading above the phone, the company line below it, each the same --gap
+   from the phone, whatever the window. The gap is from what is seen, the
+   baseline of the heading above and the top of the capitals below, so the space
+   the boxes keep around those is taken back. */
 .headline,
 .colophon {
-  --gap: clamp(6px, var(--strip) - 52px, 32px);
+  --gap: min(36px, var(--strip) * 0.36);
   position: fixed;
   z-index: 1;
   left: 0;
@@ -286,34 +285,48 @@ html, body {
 }
 
 .colophon {
-  top: calc(100% - var(--strip) + var(--gap) - 6.5px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  top: calc(100% - var(--strip) + var(--gap) - 5.5px);
   font: var(--text-small) var(--font-sans);
   color: var(--ink-muted);
 }
 
-.colophon > a {
-  padding: var(--space-1);
+/* The logo stands in the line as one of its letters, in their colour and
+   weight: a little taller than a capital, centred on them, as a mark of so
+   many curves reads as large as they do. */
+.colophon .mark {
+  display: inline-block;
+  position: relative;
+  margin-right: 0.3em;
+  vertical-align: -0.11em;
   border-radius: var(--radius-button);
   color: inherit;
   pointer-events: auto;
+}
+
+/* More to aim at than the glyph, without making the line taller or reaching
+   into the link. */
+.colophon .mark::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px -8px -10px;
 }
 
 /* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
    keeps the angle it reached when the pointer leaves. */
 .colophon svg {
   display: block;
+  width: 0.906em;
+  height: 0.95em;
+  overflow: visible; /* it turns past its box */
   animation: mark-spin 11.54s linear infinite paused;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 2.6; /* of the 24.8 units it is high: a stem of the letters */
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.colophon > a:hover svg { animation-play-state: running; }
+.colophon .mark:hover svg { animation-play-state: running; }
 
 @keyframes mark-spin { to { transform: rotate(1turn); } }
 
@@ -321,9 +334,9 @@ html, body {
   .colophon svg { animation: none; }
 }
 
-.colophon p { margin: -4px 0 0; }
+.colophon p { margin: 0; }
 
-.colophon p a {
+.colophon p a:not(.mark) {
   color: inherit;
   text-decoration: underline;
   pointer-events: auto;
