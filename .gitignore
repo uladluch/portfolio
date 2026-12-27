@@ -54,3 +54,4 @@ _site/
 *.log
 scratch/
 tmp/
+.wrangler/

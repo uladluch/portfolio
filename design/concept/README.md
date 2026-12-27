@@ -18,3 +18,10 @@ npm run build    # type check, then the site in dist/
 - `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.
 - `src/liquid-glass/` are untouched copies from https://liquidglass.onemorethink.dev (MIT).
 - `src/tokens.css` is generated from the luch.dev `main.css`: run `npm run tokens` in the repository root.
+
+## Publishing
+
+`npm run build` here, then `npx wrangler deploy` from `design/` puts `dist/` on
+design.luch.dev. `public/` holds what keeps its address (favicon, `og.png`,
+`robots.txt`, `_headers`). `design/public/` is the earlier page, no longer
+served; `npx wrangler rollback` returns to a previous deployment.
