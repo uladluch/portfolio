@@ -87,6 +87,7 @@ html, body {
 .mark,
 .colophon {
   position: fixed;
+  z-index: 1;
   left: 0;
   right: 0;
   display: flex;
@@ -99,12 +100,31 @@ html, body {
 
 .mark { top: 0; }
 
+.mark a {
+  padding: var(--space-2);
+  border-radius: var(--radius-button);
+  color: inherit;
+  pointer-events: auto;
+}
+
+/* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
+   keeps the angle it reached when the pointer leaves. */
 .mark svg {
+  display: block;
+  animation: mark-spin 11.54s linear infinite paused;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.mark a:hover svg { animation-play-state: running; }
+
+@keyframes mark-spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mark svg { animation: none; }
 }
 
 .colophon {
