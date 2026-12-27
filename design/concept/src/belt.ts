@@ -433,9 +433,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
 
   // On the window, so scrolling over the footer moves the belt too.
   window.addEventListener('wheel', (event) => {
-    if (windowIsOpen()) return; // the window scrolls, not the belt
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
-    event.preventDefault();
+    const covered = windowIsOpen(); // then the window scrolls, not the belt
+    if (!covered) event.preventDefault();
     if (drag) return;
 
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scene.clientHeight : 1;
@@ -446,6 +446,14 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     const size = Math.abs(px), sign = Math.sign(px);
     const quiet = now - wheel.last;
     wheel.last = now;
+
+    // What is left of this gesture when the window closes must not move the belt.
+    if (covered) {
+      clearTimeout(wheel.timer);
+      Object.assign(wheel, { travel: 0, spent: true, level: size, sign });
+      if (target !== home) { target = home; wake(); } // a half-made push is dropped
+      return;
+    }
 
     if (wheel.spent ? quiet > PAUSE : quiet > LET_GO) endWheel();
     if (wheel.sign && sign !== wheel.sign && size > 2) endWheel();
@@ -487,8 +495,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
   let dragged = false; // the last press moved, so its click opens nothing
 
   // A tap on the work in the phone opens its case study.
-  grip.addEventListener('click', () => {
-    if (dragged) { dragged = false; return; }
+  grip.addEventListener('click', (event) => {
+    const pressed = event.detail > 0; // not by a key or a screen reader
+    if (pressed && dragged) { dragged = false; return; }
     onOpen(wrap(home));
   }, { signal });
 

@@ -32,10 +32,12 @@
   animation: glass-window-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.glass-window[data-leaving]::backdrop { animation: glass-window-fade 0.22s ease-in reverse both; }
+.glass-window[data-leaving]::backdrop { animation: glass-window-fade-out 0.22s ease-in both; }
 .glass-window[data-leaving] .glass-window__card { animation: glass-window-out 0.22s ease-in both; }
 
 @keyframes glass-window-fade { from { opacity: 0; } }
+/* A name of its own: an animation that keeps its name does not start again. */
+@keyframes glass-window-fade-out { to { opacity: 0; } }
 @keyframes glass-window-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes glass-window-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
 
@@ -87,7 +89,6 @@
 .glass-window__scroll:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-window__card,
-  .glass-window[data-leaving] .glass-window__card { animation-name: glass-window-fade; }
-  .glass-window[data-leaving] .glass-window__card { animation-direction: reverse; }
+  .glass-window__card { animation-name: glass-window-fade; }
+  .glass-window[data-leaving] .glass-window__card { animation-name: glass-window-fade-out; }
 }

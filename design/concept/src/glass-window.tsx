@@ -33,6 +33,7 @@ type GlassWindowProps = {
 export function GlassWindow({ open, title, onClose, closeLabel = 'Close', children }: GlassWindowProps) {
   const [shown, setShown] = useState(open)
   const dialog = useRef<HTMLDialogElement>(null)
+  const pressedBeside = useRef(false)
   const titleId = useId()
 
   if (open && !shown) setShown(true)
@@ -62,8 +63,13 @@ export function GlassWindow({ open, title, onClose, closeLabel = 'Close', childr
         event.preventDefault()
         onClose()
       }}
+      // Only a press that also began beside the card closes the window: one that
+      // began inside and ended here was selecting text.
+      onPointerDown={(event) => {
+        pressedBeside.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose() // beside the card
+        if (pressedBeside.current && event.target === event.currentTarget) onClose()
       }}
     >
       <GlassCard tintAmount="tinted" tintColor="#ffffffc7" className="glass-window__card rounded-window">
