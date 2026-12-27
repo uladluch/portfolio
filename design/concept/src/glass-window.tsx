@@ -19,8 +19,9 @@ import { closeIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassCard } from './liquid-glass/glass-card'
 import './glass-window.css'
+import { startSheetDrag } from './sheet-drag'
 
-const LEAVE = 220 // ms, as in glass-window.css
+const LEAVE = 320 // ms, as in glass-window.css
 
 type GlassWindowProps = {
   open: boolean
@@ -35,9 +36,14 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
   const [shown, setShown] = useState(open)
   const dialog = useRef<HTMLDialogElement>(null)
   const pressedBeside = useRef(false)
+  const close = useRef(onClose)
   const titleId = useId()
 
   if (open && !shown) setShown(true)
+
+  useEffect(() => {
+    close.current = onClose
+  })
 
   useEffect(() => {
     if (!shown) return
@@ -51,6 +57,22 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
     }, LEAVE)
     return () => clearTimeout(timer)
   }, [open, shown])
+
+  useEffect(() => {
+    if (!shown) return
+    const part = (name: string) => dialog.current!.querySelector<HTMLElement>(`.glass-window__${name}`)!
+    const card = part('card')
+    const stop = startSheetDrag({ dialog: dialog.current!, card, bar: part('bar'), scroll: part('scroll') }, () => close.current())
+    // The glass took its picture of the page on the way in: take it again in place.
+    const settle = (event: AnimationEvent) => {
+      if (event.target === card) card.dispatchEvent(new Event('glass-measure'))
+    }
+    card.addEventListener('animationend', settle)
+    return () => {
+      stop()
+      card.removeEventListener('animationend', settle)
+    }
+  }, [shown])
 
   if (!shown) return null
 
@@ -76,6 +98,7 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
       <GlassCard tintAmount="tinted" tintColor="#ffffffc7" className="glass-window__card rounded-window">
         <div className="glass-window__scroll" tabIndex={-1}>{children}</div>
         <header className="glass-window__bar">
+          <span className="glass-window__grabber" aria-hidden="true" />
           <GlassButton className="glass-window__close" aria-label={closeLabel} onClick={onClose}>{closeIcon}</GlassButton>
           <h2 id={titleId}>{title}</h2>
           <div className="glass-window__action">{action}</div>

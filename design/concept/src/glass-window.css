@@ -15,31 +15,35 @@
   border: 0;
   background: none;
   color: #000;
-  overflow: hidden;
+  overflow: clip; /* not hidden: the focus would scroll it to the card on its way in */
 }
 .glass-window:focus { outline: none; }
 
 .glass-window::backdrop {
-  background: rgb(0 0 0 / 0.2);
-  animation: glass-window-fade 0.3s ease-out both;
+  background: rgb(0 0 0 / calc(0.2 * (1 - var(--pulled, 0)))); /* --pulled is set by sheet-drag.ts */
+  transition: background-color 0.3s;
+  animation: glass-window-fade 0.4s ease-out backwards;
 }
+.glass-window[data-dragging]::backdrop { transition: none; }
 
+/* It comes up from below the page and leaves the same way, on the curve of iOS
+   sheets. No fill after the entrance: from then on `translate` is the drag's. */
 .glass-window__card {
   position: relative;
   width: min(760px, 100%);
   height: 100%;
   border-radius: 38px;
-  animation: glass-window-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: glass-window-in 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
-.glass-window[data-leaving]::backdrop { animation: glass-window-fade-out 0.22s ease-in both; }
-.glass-window[data-leaving] .glass-window__card { animation: glass-window-out 0.22s ease-in both; }
+.glass-window[data-leaving]::backdrop { animation: glass-window-fade-out 0.32s ease-in both; }
+.glass-window[data-leaving] .glass-window__card { animation: glass-window-out 0.32s cubic-bezier(0.4, 0, 0.7, 0.6) both; }
 
 @keyframes glass-window-fade { from { opacity: 0; } }
 /* A name of its own: an animation that keeps its name does not start again. */
 @keyframes glass-window-fade-out { to { opacity: 0; } }
-@keyframes glass-window-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
-@keyframes glass-window-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes glass-window-in { from { translate: 0 100dvh; } }
+@keyframes glass-window-out { to { translate: 0 100dvh; } }
 
 .glass-window__bar {
   position: absolute;
@@ -52,6 +56,31 @@
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   gap: 8px;
   align-items: center;
+  isolation: isolate; /* keeps ::before over the content */
+  cursor: grab;
+  touch-action: none; /* it is pulled, see sheet-drag.ts */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.glass-window[data-dragging] .glass-window__bar { cursor: grabbing; }
+
+/* The strip above the row belongs to the bar too: that is where the grabber is. */
+.glass-window__bar::before {
+  content: "";
+  position: absolute;
+  inset: -16px -16px 0;
+  z-index: -1;
+}
+
+.glass-window__grabber {
+  position: absolute;
+  top: -10px; /* 6 from the edge of the window */
+  left: 50%;
+  width: 58px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ccc;
+  transform: translateX(-50%);
 }
 
 .glass-window__bar h2 {
@@ -77,6 +106,8 @@
   width: calc(1px * var(--w) * 17 * 1.28 / 28);
   height: auto;
 }
+/* An envelope is wide: at the medium scale it weighs as much as the cross. */
+.glass-window__action svg { width: calc(1px * var(--w) * 17 / 28); }
 
 /* The content scrolls under the bar and fades out there. */
 .glass-window__scroll {
@@ -90,6 +121,22 @@
   mask-image: linear-gradient(transparent 44px, #000 76px);
 }
 .glass-window__scroll:focus { outline: none; }
+
+/* On a phone it is a sheet: as wide as the screen and joined to its bottom edge.
+   Its lower corners, and what a pull upwards would uncover, are below that edge. */
+@media (max-width: 600px) {
+  .glass-window {
+    --below: 60px;
+    place-items: end stretch;
+    padding: calc(env(safe-area-inset-top) + 40px) 0 0;
+  }
+  .glass-window__card {
+    width: 100%;
+    height: calc(100% + var(--below));
+    margin-bottom: calc(-1 * var(--below));
+  }
+  .glass-window__scroll { padding-bottom: calc(env(safe-area-inset-bottom) + 16px + var(--below)); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .glass-window__card { animation-name: glass-window-fade; }
