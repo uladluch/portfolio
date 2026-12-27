@@ -13,15 +13,6 @@ import { GlassCard } from './liquid-glass/glass-card'
 
 type Work = { title: string; cover: string; color: string }
 
-// Clear enough to see the works behind, which bend and split into colours at the rim.
-const CASE_GLASS = {
-  bendMode: 'bezel',
-  bendDepth: 0.24,
-  refraction: 2,
-  dispersion: 0.8,
-  rimShine: 1,
-  saturation: 1.5,
-} as const
 const LEAVE = 220 // ms, as in ../scene.css
 
 export function CaseStudy() {
@@ -69,7 +60,7 @@ export function CaseStudy() {
         if (event.target === event.currentTarget) close() // beside the card
       }}
     >
-      <GlassCard surface="liquid" tint={0.5} blur={4} optics={CASE_GLASS} className="case__card rounded-case">
+      <GlassCard tintAmount="tinted" tintColor="#ffffffc7" className="case__card rounded-case">
         <div className="case__scroll" tabIndex={-1}>
           <img className="case__cover" src={work.cover} alt="" style={{ background: work.color }} />
           {/* Where the text and pictures of the case will go. */}
