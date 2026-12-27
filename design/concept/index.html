@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio carousel concept</title>
+  <meta name="claude:search" content="A full-screen, non-scrolling carousel prototype. An iPhone stands still in the centre while coloured squares slide through its screen as you scroll, swipe or press the arrow keys. Squares near the left and right edges stretch, blur and split into rainbow fringes like glass." />
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="scene.css" />
+</head>
+<body>
+  <main class="scene" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Work">
+    <div class="phone__screen"></div>
+    <canvas class="belt" aria-hidden="true"></canvas>
+    <img class="phone__bezel" src="bezel.webp" width="990" height="2048" alt="" draggable="false" />
+    <p class="visually-hidden" aria-live="polite"></p>
+  </main>
+  <script src="scene.js"></script>
+</body>
+</html>
