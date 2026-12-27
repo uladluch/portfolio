@@ -1,10 +1,12 @@
 {
-  // luch.dev on Cloudflare: `npm run deploy` publishes it. www.luch.dev is www/.
+  // luch.dev on Cloudflare: `npm run deploy` publishes it, a push does not.
+  // tools/build-site.sh says what gets into _site/. www.luch.dev is www/.
   // design.luch.dev is its own Worker, see design/wrangler.jsonc.
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "luch-dev",
   "compatibility_date": "2026-12-01",
   "main": "tools/video-ranges.js",
   "assets": { "directory": "./_site", "binding": "ASSETS", "run_worker_first": ["/*.mp4", "/*.webm"] },
-  "workers_dev": true
+  "workers_dev": true,
+  "routes": [{ "pattern": "luch.dev", "custom_domain": true }]
 }

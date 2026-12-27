@@ -2,7 +2,7 @@
   // design.luch.dev: the design portfolio used for the job search.
   // The site is concept/: `npm run build` there, then `npx wrangler deploy` here.
   // public/ is the page it replaced, no longer served.
-  // luch.dev itself is still published from the repository root by GitHub Pages.
+  // luch.dev is its own Worker, see wrangler.jsonc at the repository root.
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "design-luch-dev",
   "compatibility_date": "2026-12-01",

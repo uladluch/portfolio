@@ -1,5 +1,5 @@
 {
-  "_note": "The sidebar's Elsewhere group links to these. Kept as data so the URLs live in one place; index.html carries the same three, and the Pages deploy publishes only top-level html/css/js/svg and CNAME, so this file is not served.",
+  "_note": "The sidebar's Elsewhere group links to these. Kept as data so the URLs live in one place; index.html carries the same three, and tools/build-site.sh publishes only top-level html/css/js/svg and CNAME, so this file is not served.",
   "social": {
     "github": "https://github.com/uladluch",
     "figma": "https://www.figma.com/@uladluch",

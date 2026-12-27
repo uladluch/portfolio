@@ -4,5 +4,6 @@
   "name": "www-luch-dev",
   "compatibility_date": "2026-12-01",
   "main": "worker.js",
-  "workers_dev": true
+  "workers_dev": true,
+  "routes": [{ "pattern": "www.luch.dev", "custom_domain": true }]
 }
