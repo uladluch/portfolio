@@ -5,24 +5,38 @@
  * Scrolling moves the belt, never the page, and it always comes to rest with
  * one work filling the phone's width.
  *
- * Everything on the belt is drawn by one fragment shader. Past the phone's
- * neighbours the picture is pulled towards the left and right rims of the
- * window: it fans out vertically, stretches sideways, loses focus and splits
- * into coloured fringes. Each pixel works backwards from the bent picture to
- * the flat belt, so the works stay plain rectangles until the last step.
+ * Everything on the belt is drawn by one fragment shader. The belt lies behind
+ * a sheet of glass that is flat over the phone and curves towards the left and
+ * right rims of the window. For each pixel a ray enters the glass, turns by
+ * Snell's law and lands somewhere on the flat belt; what is there, a cover or
+ * the page, is what the pixel shows. The ray is traced once per wavelength,
+ * each with its own refractive index, so the coloured fringes are dispersion
+ * and nothing is painted on top.
  */
 (() => {
-  // Placeholders for the covers, in belt order. The belt loops.
-  const WORKS = ['#f5145f', '#ffc72c', '#12a5bd', '#7a2be0', '#ff6a3d', '#1768f5', '#0b8a4b'];
+  // In belt order; the belt loops. The colour stands in until the cover loads.
+  const WORKS = [
+    { cover: 'covers/serene-portrait.webp', color: '#8fb4d8' },
+    { cover: 'covers/calorie-icon.webp', color: '#8bc53f' },
+    { cover: 'covers/serene-logo.webp', color: '#c9a8f5' },
+    { cover: 'covers/calorie-chart.webp', color: '#ff6a3d' },
+    { cover: 'covers/serene-sky.webp', color: '#b48fd0' },
+    { cover: 'covers/serene-jacket.webp', color: '#c9c02a' },
+    { cover: 'covers/stream-vision.webp', color: '#1768f5' }
+  ];
+  const COVER = [828, 1300]; // px a cover is kept at; the shape of the work in the phone
 
-  // Tune live from the console: Scene.look.fan = 1.3
+  // Tune live from the console: Scene.look.ior = 1.7
   const LOOK = {
-    fan: 1.085,     // height of the belt at the rim, in window heights, at least
-    curve: 2.1,     // how late the bend sets in; higher keeps the middle flat for longer
-    maxPull: 0.75,  // most sideways stretch at the rim, as a fraction of the bent zone
-    blur: 0.1,      // softness at the rim, in window heights
-    dispersion: 0.3, // how far red and blue drift apart at the rim
-    film: 0.85      // strength of the sky-blue and rose fringe
+    fan: 1.085,       // height of the belt at the rim, in window heights, at least
+    curve: 2.1,       // how late the bend sets in; higher keeps the middle flat for longer
+    maxPull: 0.75,    // most sideways stretch at the rim, as a fraction of the bent zone
+    ior: 1.5,         // refractive index of the glass, for green light
+    dispersion: 0.07, // how far the index of red and of blue is from that. Window glass has
+                      // about 0.005. Positive bends red the most, for a blue outer fringe;
+                      // real glass bends blue the most, which is a negative value here
+    depth: 1.2,       // from the face of the glass to the belt, in window heights
+    frost: 0.05       // roughness of the glass at the rim: its blur, in window heights
   };
 
   const GAP = 0.177;        // space between works, in work widths
@@ -56,9 +70,9 @@
 
   const FRAG = `#version 300 es
     precision highp float;
+    precision highp sampler2DArray;
 
     const int WORKS = ${WORKS.length};
-    const int BANDS = 9;           // spectral samples per pixel
 
     uniform vec2  uSize;           // window, css px
     uniform float uDpr;
@@ -67,89 +81,106 @@
     uniform float uRise;           // how far its centre is above the window's, css px
     uniform float uPitch;          // distance between two works, css px
     uniform float uFlat;           // half width of the undistorted middle, css px
-    uniform float uAmp;            // extra vertical scale at the rim
+    uniform float uFan;            // vertical magnification at the rim
     uniform float uPull;           // sideways pull at the rim, css px
     uniform float uPullCurve;      // its exponent; above 1, so the pull starts from nothing
     uniform float uCurve;
-    uniform float uBlur;           // css px
+    uniform int   uBands;          // wavelengths traced per pixel
+    uniform float uIor;
     uniform float uDispersion;
-    uniform float uFilm;
+    uniform float uDepth;          // css px
+    uniform float uFrost;          // css px
     uniform vec3  uBg;
-    uniform vec3  uWorks[WORKS];
+    uniform sampler2DArray uCovers;
 
     out vec4 outColor;
 
-    // One work, looked up in its own 0..1 box. Covers will be sampled here.
-    vec3 work(int index, vec2 uv) {
-      return uWorks[((index % WORKS) + WORKS) % WORKS];
+    float rim(vec2 p) { return max(abs(p.x) - uFlat, 0.0) / max(uSize.x * 0.5 - uFlat, 1.0); }
+
+    // The glass is ground so that green light from p lands where the layout wants
+    // it. This is its surface normal at p: Snell's law solved for the angle of the
+    // surface, given the angle the ray has to turn by.
+    vec3 surface(vec2 p) {
+      float t = rim(p);
+      vec2 shift = vec2(sign(p.x) * uPull * pow(t, uPullCurve), p.y * (1.0 - 1.0 / uFan) * pow(t, uCurve));
+      float far = length(shift);
+      if (far < 1e-4) return vec3(0.0, 0.0, 1.0);
+      float turn = atan(far / uDepth);
+      float slope = uIor * sin(turn) / (uIor * cos(turn) - 1.0);
+      return normalize(vec3(shift / far * slope, 1.0));
     }
 
-    // The flat belt seen through the glass at p, for one wavelength s in -1..1.
-    vec4 belt(vec2 p, float s) {
-      float zone = max(uSize.x * 0.5 - uFlat, 1.0);
-      float t = max(abs(p.x) - uFlat, 0.0) / zone;
-      float bend = pow(t, uCurve);
-      float split = 1.0 + s * uDispersion * t;
+    // Where on the belt the ray through p lands, in glass of this index.
+    vec2 trace(vec2 p, vec3 normal, float ior) {
+      vec3 ray = refract(vec3(0.0, 0.0, -1.0), normal, 1.0 / ior);
+      return p + ray.xy / -ray.z * uDepth;
+    }
 
-      float fan = 1.0 + uAmp * bend * split;
-      float pull = uPull * (1.0 + s * uDispersion * 0.3 * t);
-      vec2 src = vec2(p.x - sign(p.x) * pull * pow(t, uPullCurve), p.y / fan);
+    // A cover at uv, averaged over about texels of it. Four taps hide the grid
+    // of the smaller mip levels.
+    vec3 cover(int index, vec2 uv, float texels) {
+      float layer = float(((index % WORKS) + WORKS) % WORKS);
+      float lod = log2(max(texels, 1.0));
+      if (lod < 0.5) return textureLod(uCovers, vec3(uv, layer), lod).rgb;
+      vec2 o = texels * 0.5 / vec2(textureSize(uCovers, 0).xy);
+      return 0.25 * (textureLod(uCovers, vec3(uv + o * vec2( 0.4,  1.0), layer), lod).rgb
+                   + textureLod(uCovers, vec3(uv + o * vec2(-1.0,  0.4), layer), lod).rgb
+                   + textureLod(uCovers, vec3(uv + o * vec2(-0.4, -1.0), layer), lod).rgb
+                   + textureLod(uCovers, vec3(uv + o * vec2( 1.0, -0.4), layer), lod).rgb);
+    }
 
-      // Screen px per belt px, and the lean of a horizontal edge at this point,
-      // so an edge is equally soft whichever way it runs.
-      float rise = uCurve * pow(t, uCurve - 1.0) / zone;
-      float wide = 1.0 / max(1.0 - pull * uPullCurve * pow(t, uPullCurve - 1.0) / zone, 0.15);
-      float lean = abs(src.y) * uAmp * rise * split;
-      vec2 scale = vec2(wide, fan / sqrt(1.0 + lean * lean));
-
-      float soft = max(uBlur * t * t, 0.6);
-      float radius = uCard.x * 0.035;
+    // The flat belt at src. toBelt maps a step on the screen to one on the belt,
+    // so edges are equally soft on the screen however the glass stretches them.
+    vec4 belt(vec2 src, mat2 toBelt, float blur) {
+      float soft = max(blur, 0.6);
+      float radius = max(uCard.x * 0.035, soft); // any less and a soft corner shows its diagonal
       float along = src.x / uPitch + uPos;
       int nearest = int(floor(along + 0.5));
+      float grain = float(textureSize(uCovers, 0).x) / uCard.x; // texels per belt px
+      float texels = grain * max(blur, 1.0 / uDpr) * sqrt(abs(determinant(toBelt)));
+
+      // Screen px per belt px, across an upright edge and across a level one.
+      vec2 toScreen = 1.0 / max(vec2(length(vec2(toBelt[0].x, toBelt[1].x)), length(vec2(toBelt[0].y, toBelt[1].y))), 0.05);
 
       vec4 sum = vec4(0.0);
       for (int i = -1; i <= 1; i++) {
         int index = nearest + i;
         vec2 local = vec2((along - float(index)) * uPitch, src.y - uRise);
-        vec2 d = (abs(local) - uCard * 0.5) * scale + radius;
+        vec2 d = (abs(local) - uCard * 0.5) * toScreen + radius;
         float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
-        float cover = 1.0 - smoothstep(-soft, soft, dist);
-        if (cover > 0.0) sum += vec4(work(index, local / uCard + 0.5), 1.0) * cover;
+        float share = 1.0 - smoothstep(-soft, soft, dist);
+        if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * vec2(1.0, -1.0), texels), 1.0) * share;
       }
       return sum / max(sum.a, 1.0);
     }
 
     void main() {
       vec2 p = gl_FragCoord.xy / uDpr - uSize * 0.5;
-
-      vec3 light = vec3(0.0), total = vec3(0.0);
-      float cover = 0.0;
       if (abs(p.x) <= uFlat) {
-        vec4 b = belt(p, 0.0);
-        light = b.rgb; total = vec3(1.0); cover = b.a;
-        outColor = vec4(light, cover);
+        outColor = belt(p, mat2(1.0), 0.0);
         return;
       }
 
-      for (int i = 0; i < BANDS; i++) {
-        float s = float(i) / float(BANDS - 1) * 2.0 - 1.0;
-        vec4 b = belt(p, s);
-        // Red bends the most and blue the least; the bands overlap.
+      vec3 normal = surface(p);
+      vec2 mid = trace(p, normal, uIor);
+      vec2 px = p + vec2(0.5, 0.0), py = p + vec2(0.0, 0.5);
+      mat2 toBelt = mat2(trace(px, surface(px), uIor) - mid, trace(py, surface(py), uIor) - mid) * 2.0;
+      float t = rim(p);
+      float blur = uFrost * t * t;
+
+      vec3 light = vec3(0.0), total = vec3(0.0);
+      float seen = 0.0;
+      for (int i = 0; i < uBands; i++) {
+        float s = float(i) / float(uBands - 1) * 2.0 - 1.0; // -1 blue, 1 red
+        vec4 b = belt(trace(p, normal, uIor + s * uDispersion), toBelt, blur);
+        // How much red, green and blue there is in this wavelength.
         vec3 d = vec3(s) - vec3(0.7, 0.0, -0.7);
-        vec3 w = exp(-4.0 * d * d); // not pow(): undefined below zero
+        vec3 w = exp(-4.0 * d * d);
         light += w * (b.rgb + uBg * (1.0 - b.a));
         total += w;
-        cover += b.a / float(BANDS);
+        seen += b.a / float(uBands);
       }
       vec3 color = light / total;
-
-      // Thin-film fringe: sky blue on the outside of an edge, rose further in.
-      float t = clamp((abs(p.x) - uFlat) / max(uSize.x * 0.5 - uFlat, 1.0), 0.0, 1.0);
-      float film = uFilm * smoothstep(0.05, 0.5, t);
-      float sky  = smoothstep(0.0, 0.45, cover) * (1.0 - smoothstep(0.3, 0.8, cover));
-      float rose = smoothstep(0.3, 0.7, cover) * (1.0 - smoothstep(0.6, 1.0, cover));
-      color = mix(color, vec3(0.42, 0.66, 1.0), film * sky);
-      color = mix(color, vec3(1.0, 0.55, 0.66), film * rose * 0.55);
 
       // Dither, so long soft ramps do not band.
       float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -157,7 +188,7 @@
 
       // Colour already includes the page behind it. Fade the layer in over the
       // first few pixels of cover so untouched page stays untouched.
-      float alpha = smoothstep(0.0, 0.02, cover);
+      float alpha = smoothstep(0.0, 0.02, seen);
       outColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha);
     }`;
 
@@ -173,6 +204,49 @@
   const background = rgb(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 
   let uniforms;
+
+  /* -------------------------------------------------------------- covers */
+
+  // One layer of the texture. Until its image has loaded it is the plain colour.
+  const paint = document.createElement('canvas');
+  [paint.width, paint.height] = COVER;
+  const paintContext = paint.getContext('2d');
+
+  const upload = (index) => {
+    const { color, image } = WORKS[index];
+    const [w, h] = COVER;
+    paintContext.fillStyle = color;
+    paintContext.fillRect(0, 0, w, h);
+    if (image) { // fills the layer, cropped evenly, like object-fit: cover
+      const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+      const iw = image.naturalWidth * scale, ih = image.naturalHeight * scale;
+      paintContext.imageSmoothingQuality = 'high';
+      paintContext.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    }
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, index, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, paint);
+  };
+
+  const setupCovers = () => {
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(...COVER))) + 1, gl.RGBA8, ...COVER, WORKS.length);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    WORKS.forEach((_, index) => upload(index));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  };
+
+  const loadCovers = () => WORKS.forEach(async (work, index) => {
+    const image = new Image();
+    image.src = work.cover;
+    try { await image.decode(); } catch { return; } // the colour stays
+    work.image = image;
+    if (draw === drawBelt && !gl.isContextLost()) {
+      upload(index);
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
+    wake();
+  });
 
   const setup = () => {
     const program = gl.createProgram();
@@ -192,8 +266,8 @@
     uniforms = new Proxy({}, {
       get: (cache, name) => (name in cache ? cache[name] : (cache[name] = gl.getUniformLocation(program, name)))
     });
-    gl.uniform3fv(uniforms.uWorks, WORKS.flatMap(rgb));
     gl.uniform3fv(uniforms.uBg, background);
+    setupCovers();
   };
 
   /* ------------------------------------------------------------- drawing */
@@ -230,7 +304,7 @@
     gl.uniform1f(uniforms.uRise, (above - below) / 2);
     gl.uniform1f(uniforms.uPitch, pitch);
     gl.uniform1f(uniforms.uFlat, flat);
-    gl.uniform1f(uniforms.uAmp, Math.max(0, LOOK.fan * h / 2 / Math.min(above, below) - 1));
+    gl.uniform1f(uniforms.uFan, Math.max(1, LOOK.fan * h / 2 / Math.min(above, below)));
     // Pull so that, at rest, a neighbour's far edge lands on the rim and its
     // blur bleeds out of the window. The wider the window the longer the pull,
     // and the earlier it has to start for the belt never to fold over itself.
@@ -239,16 +313,19 @@
     gl.uniform1f(uniforms.uPull, pull * zone);
     gl.uniform1f(uniforms.uPullCurve, Math.min(LOOK.curve, 0.9 / pull));
     gl.uniform1f(uniforms.uCurve, LOOK.curve);
-    gl.uniform1f(uniforms.uBlur, LOOK.blur * Math.min(h, zone * 2.9));
+    gl.uniform1i(uniforms.uBands, pos === target ? 16 : 8); // the eye cannot follow more in motion
+    gl.uniform1f(uniforms.uIor, LOOK.ior);
     gl.uniform1f(uniforms.uDispersion, LOOK.dispersion);
-    gl.uniform1f(uniforms.uFilm, LOOK.film);
+    gl.uniform1f(uniforms.uDepth, LOOK.depth * h);
+    gl.uniform1f(uniforms.uFrost, LOOK.frost * Math.min(h, zone * 2.9));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
   // Without WebGL 2 there is no belt, only the current work in the phone.
   const drawFlat = () => {
     pitch = grip.offsetWidth * (1 + GAP);
-    grip.style.background = WORKS[wrap(Math.round(pos))];
+    const { color, image } = WORKS[wrap(Math.round(pos))];
+    grip.style.background = image ? `${color} url(${image.src}) center / cover` : color;
   };
 
   let draw = drawBelt;
@@ -418,6 +495,7 @@
     canvas.hidden = true;
     draw = drawFlat;
   }
+  loadCovers();
   new ResizeObserver(wake).observe(scene);
   wake();
 
