@@ -26,11 +26,19 @@
   };
 
   const GAP = 0.122;        // space between works, in work widths
-  const WHEEL_STEP = 480;   // px of wheel travel that moves the belt by one work
-  const NOTCH = 80;         // a gesture that opens with this many px is a clicky mouse wheel
-  const COMMIT = 0.12;      // past this share of a step, letting go carries on to the next work
-  const REST_AFTER = 110;   // ms without wheel events before the belt settles
-  const STIFFNESS = 8.5;    // of the critically damped spring the belt rides on
+
+  // Every scroll gesture moves the belt by exactly one work. The centred work
+  // holds: it gives a little under the finger, then lets go all at once.
+  // Tune live from the console: Scene.feel.push = 90
+  const FEEL = {
+    push: 60,       // px of scrolling it takes to let go of the centred work
+    give: 0.07,     // how far it gives before that, in works
+    hold: 320,      // ms a work that has just arrived cannot be scrolled away
+    swipe: 0.16,    // share of a step a drag needs to change the work
+    stiffness: 11   // of the critically damped spring that carries the belt
+  };
+  const PAUSE = 90;     // ms without wheel events that end a gesture
+  const COAST = 450;    // ms; momentum fades faster than this, a hand does not
 
   const scene = document.querySelector('.scene');
   const canvas = scene.querySelector('.belt');
@@ -242,10 +250,10 @@
     } else {
       // Exact step of a critically damped spring: no overshoot at any frame rate.
       const x = pos - target;
-      const k = velocity + STIFFNESS * x;
-      const decay = Math.exp(-STIFFNESS * dt);
+      const k = velocity + FEEL.stiffness * x;
+      const decay = Math.exp(-FEEL.stiffness * dt);
       pos = target + (x + k * dt) * decay;
-      velocity = (velocity - STIFFNESS * k * dt) * decay;
+      velocity = (velocity - FEEL.stiffness * k * dt) * decay;
       if (Math.abs(pos - target) < 0.0002 && Math.abs(velocity) < 0.002) { pos = target; velocity = 0; }
     }
 
@@ -266,37 +274,73 @@
     wake();
   };
 
-  // A small push is enough to reach the next work; less than that falls back.
-  const settle = () => {
-    const moved = target - home;
-    settleOn(moved > 0 ? Math.ceil(target - COMMIT) : Math.floor(target + COMMIT));
-  };
+  const step = (direction) => settleOn(home + direction);
 
-  let restTimer = null;
-  let scrolling = false;
-  let notched = false;
+  /* A trackpad keeps sending events long after the fingers have left it. Those
+     must not push the next work away, so once a gesture has moved the belt it
+     is spent, and only a new push is heard: a pause, a change of direction, or
+     scrolling that is stronger than fading momentum could be. */
+  const wheel = { travel: 0, spent: false, level: 0, sign: 0, last: -Infinity, moved: -Infinity, timer: null };
+
+  const endWheel = () => {
+    clearTimeout(wheel.timer);
+    wheel.travel = 0;
+    wheel.spent = false;
+    wheel.level = 0;
+    wheel.sign = 0;
+  };
 
   scene.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();
+    if (drag) return;
+
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scene.clientHeight : 1;
-    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    const px = delta * unit;
-    if (!scrolling) { scrolling = true; notched = Math.abs(px) >= NOTCH; }
-    // Trackpads move the belt freely; each click of a mouse wheel is one work.
-    target += notched ? Math.sign(px) : px / WHEEL_STEP;
-    clearTimeout(restTimer);
-    restTimer = setTimeout(() => { scrolling = false; settle(); }, REST_AFTER);
-    wake();
+    const px = unit * (Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX);
+    if (!px) return;
+
+    const now = event.timeStamp;
+    const size = Math.abs(px), sign = Math.sign(px);
+    const quiet = now - wheel.last;
+    wheel.last = now;
+
+    if (quiet > PAUSE) endWheel();
+    if (wheel.sign && sign !== wheel.sign && size > 2) endWheel();
+    wheel.sign = wheel.sign || sign;
+
+    if (wheel.spent) {
+      wheel.level *= Math.exp(-quiet / COAST);
+      const pushed = size > wheel.level * 1.4 + 4;
+      if (pushed && now - wheel.moved > FEEL.hold) { wheel.spent = false; wheel.travel = 0; }
+      else if (pushed && now - wheel.moved <= FEEL.hold) wheel.level = size;
+    }
+
+    clearTimeout(wheel.timer);
+    wheel.timer = setTimeout(() => {
+      endWheel();
+      if (target !== home) { target = home; wake(); }
+    }, PAUSE);
+
+    if (wheel.spent || now - wheel.moved <= FEEL.hold) return;
+
+    wheel.travel += px;
+    if (Math.abs(wheel.travel) >= FEEL.push) {
+      wheel.spent = true;
+      wheel.level = size;
+      wheel.moved = now;
+      step(Math.sign(wheel.travel));
+    } else {
+      target = home + FEEL.give * wheel.travel / FEEL.push;
+      wake();
+    }
   }, { passive: false });
 
   let drag = null;
 
   scene.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
-    clearTimeout(restTimer);
-    scrolling = false;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: target };
+    endWheel();
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, moved: 0 };
     scene.setPointerCapture(event.pointerId);
   });
 
@@ -304,14 +348,20 @@
     if (!drag || event.pointerId !== drag.id) return;
     const dx = drag.x - event.clientX, dy = drag.y - event.clientY;
     // Swiping up or left both bring the next work, like scrolling down.
-    target = drag.from + (Math.abs(dx) >= Math.abs(dy) ? dx : dy) / pitch;
+    const moved = (Math.abs(dx) >= Math.abs(dy) ? dx : dy) / pitch;
+    drag.moved = Math.max(-1, Math.min(1, moved));
+    target = home + drag.moved;
     wake();
   });
 
   const release = (event) => {
     if (!drag || event.pointerId !== drag.id) return;
+    const { moved, time } = drag;
     drag = null;
-    settle();
+    const flick = Math.abs(moved) > 0.04 && event.timeStamp - time < 250;
+    const commit = event.type === 'pointerup' && (flick || Math.abs(moved) > FEEL.swipe);
+    if (commit) step(Math.sign(moved));
+    else if (target !== home) { target = home; wake(); }
   };
   scene.addEventListener('pointerup', release);
   scene.addEventListener('pointercancel', release);
@@ -320,9 +370,8 @@
   window.addEventListener('keydown', (event) => {
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
-    clearTimeout(restTimer);
-    scrolling = false;
-    settleOn(home + KEYS[event.key]);
+    endWheel();
+    step(KEYS[event.key]);
   });
 
   /* ---------------------------------------------------------------- start */
@@ -335,7 +384,8 @@
   wake();
 
   window.Scene = {
+    feel: FEEL,
     look: new Proxy(LOOK, { set: (o, key, value) => { o[key] = value; wake(); return true; } }),
-    jump: (value) => { pos = target = value; velocity = 0; wake(); }
+    jump: (value) => { pos = target = home = value; velocity = 0; wake(); }
   };
 })();
