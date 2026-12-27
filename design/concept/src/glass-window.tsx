@@ -25,12 +25,13 @@ const LEAVE = 220 // ms, as in glass-window.css
 type GlassWindowProps = {
   open: boolean
   title: string
+  action?: ReactNode // on the right of the toolbar
   onClose: () => void
   closeLabel?: string
   children: ReactNode
 }
 
-export function GlassWindow({ open, title, onClose, closeLabel = 'Close', children }: GlassWindowProps) {
+export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close', children }: GlassWindowProps) {
   const [shown, setShown] = useState(open)
   const dialog = useRef<HTMLDialogElement>(null)
   const pressedBeside = useRef(false)
@@ -75,8 +76,9 @@ export function GlassWindow({ open, title, onClose, closeLabel = 'Close', childr
       <GlassCard tintAmount="tinted" tintColor="#ffffffc7" className="glass-window__card rounded-window">
         <div className="glass-window__scroll" tabIndex={-1}>{children}</div>
         <header className="glass-window__bar">
+          <GlassButton className="glass-window__close" aria-label={closeLabel} onClick={onClose}>{closeIcon}</GlassButton>
           <h2 id={titleId}>{title}</h2>
-          <GlassButton aria-label={closeLabel} onClick={onClose}>{closeIcon}</GlassButton>
+          <div className="glass-window__action">{action}</div>
         </header>
       </GlassCard>
     </dialog>
