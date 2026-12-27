@@ -47,10 +47,7 @@
   const status = scene.querySelector('[aria-live]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // preserveDrawingBuffer: the glass controls read the belt back to bend it.
-  const gl = canvas.getContext('webgl2', {
-    alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true
-  });
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) { console.warn('[scene] WebGL 2 is not available, the belt cannot be drawn'); return; }
 
   const VERT = `#version 300 es
@@ -293,7 +290,7 @@
     wheel.sign = 0;
   };
 
-  // On the window, so scrolling over the footer or a button moves the belt too.
+  // On the window, so scrolling over the footer moves the belt too.
   window.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();

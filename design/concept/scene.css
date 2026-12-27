@@ -1,21 +1,23 @@
-/* One fixed scene: the page never scrolls, only the belt of works does.
+/* Colours, type and spacing come from tokens.css, the same tokens as luch.dev.
+   scene.js reads --bg too: the belt's fringes blend into the page.
+
+   One fixed scene: the page never scrolls, only the belt of works does.
    Layers, back to front: page, phone screen, belt (canvas), phone bezel. */
 :root {
   color-scheme: light;
-  --bg: #f9f9f9; /* scene.js reads this: the belt's fringes blend into it */
-
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  --inset: clamp(16px, 2.2vw, 28px);
-
   /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
   --phone-h: min(79vh, 127vw);
   --phone-w: calc(var(--phone-h) * 495 / 1024);
   --screen-w: calc(var(--phone-w) * 457 / 495);
   --screen-h: calc(var(--phone-h) * 992 / 1024);
+  --strip: calc((100vh - var(--phone-h)) / 2);
 }
 
 @supports (height: 1dvh) {
-  :root { --phone-h: min(79dvh, 127vw); }
+  :root {
+    --phone-h: min(79dvh, 127vw);
+    --strip: calc((100dvh - var(--phone-h)) / 2);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -26,6 +28,7 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 .scene {
@@ -53,7 +56,7 @@ html, body {
   width: var(--screen-w);
   height: var(--screen-h);
   border-radius: calc(var(--screen-w) * 0.16);
-  background: #fff;
+  background: var(--surface-raised);
   box-shadow: 0 0 calc(var(--phone-w) * 0.14) calc(var(--phone-w) * 0.03) rgb(0 0 0 / 0.1);
 }
 
@@ -69,45 +72,43 @@ html, body {
   height: 100%;
 }
 
-/* The plain look; glass.js redraws it as liquid glass and clears the fill. */
-.contact {
-  position: fixed;
-  top: var(--inset);
-  right: var(--inset);
-  display: inline-flex;
-  align-items: center;
-  height: 48px;
-  padding: 0 24px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  font: 600 15px/20px var(--font-sans);
-  color: #111827;
-  text-decoration: none;
-  white-space: nowrap;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.contact[data-glass-tone="dark"] { color: #fff; }
-
+/* Logo above the phone, company line below it: one quiet pair, each centred in
+   the strip the phone leaves free, and never far from the edge of the window. */
+.mark,
 .colophon {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--inset);
-  padding: 0 16px;
-  font: 500 12px/20px var(--font-sans);
-  color: #6b7280;
-  text-align: center;
-  pointer-events: none; /* the belt stays draggable around the link */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(var(--strip), 96px);
+  color: var(--ink-muted);
+  pointer-events: none; /* the belt stays draggable underneath */
 }
+
+.mark { top: 0; }
+
+.mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.colophon {
+  bottom: 0;
+  font: var(--text-small) var(--font-sans);
+}
+
+.colophon p { margin: 0; }
+
 .colophon a {
   color: inherit;
   text-decoration: underline;
   pointer-events: auto;
 }
-.colophon a:focus-visible { outline: 2px solid #3291ff; outline-offset: 2px; }
 
 .visually-hidden {
   position: absolute;
