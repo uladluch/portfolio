@@ -2,9 +2,10 @@
  * The phone and the belt of works behind it. React builds the elements;
  * belt.ts moves and draws the works, outside of React, frame by frame.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { AppBars } from './app-bars'
+import { EmptyState } from './empty-state'
 import bezelImage from './assets/bezel.webp'
 import { startBelt } from './belt'
 import { SystemBars } from './system-bars'
@@ -16,38 +17,45 @@ export function Scene({ works, onOpen }: { works: Work[]; onOpen: (work: Work) =
   const grip = useRef<HTMLButtonElement>(null)
   const bezel = useRef<HTMLImageElement>(null)
   const open = useRef(onOpen)
+  const belt = useRef<ReturnType<typeof startBelt>>(null)
+  const [section, setSection] = useState('portfolio')
+  const away = section !== 'portfolio'
   const [index, setIndex] = useState<number | null>(null) // null until the belt first moves
 
   useEffect(() => {
     open.current = onOpen
   })
 
-  useEffect(
-    () =>
-      startBelt({
-        scene: scene.current!,
-        canvas: canvas.current!,
-        grip: grip.current!,
-        bezel: bezel.current!,
-        works,
-        onSettle: setIndex,
-        onOpen: (at) => open.current(works[at]),
-      }),
-    [works],
-  )
+  useEffect(() => {
+    const started = startBelt({
+      scene: scene.current!,
+      canvas: canvas.current!,
+      grip: grip.current!,
+      bezel: bezel.current!,
+      works,
+      onSettle: setIndex,
+      onOpen: (at) => open.current(works[at]),
+    })
+    belt.current = started
+    return started.stop
+  }, [works])
+
+  // Before paint, so the phone's content changes in one frame.
+  useLayoutEffect(() => belt.current?.show(!away), [away])
 
   return (
-    <main ref={scene} className="scene" tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Work">
+    <main ref={scene} className="scene" tabIndex={0} role="region" aria-roledescription={away ? undefined : 'carousel'} aria-label={away ? section[0].toUpperCase() + section.slice(1) : 'Work'}>
       <div className="phone__screen" />
       <canvas ref={canvas} className="belt" aria-hidden="true" />
       <div className="app">
-        <AppBars />
+        <AppBars section={section} onSectionChange={setSection} />
+        {away && <EmptyState section={section} />}
       </div>
       <SystemBars />
       <img ref={bezel} className="phone__bezel" src={bezelImage} width="990" height="2048" alt="" draggable="false" />
-      <button ref={grip} className="grip" type="button" aria-label={`${works[index ?? 0].title}, open the case study`} />
+      <button ref={grip} className="grip" type="button" data-away={away || undefined} aria-label={`${works[index ?? 0].title}, open the case study`} />
       <p className="visually-hidden" aria-live="polite">
-        {index !== null && `Work ${index + 1} of ${works.length}, ${works[index].title}`}
+        {!away && index !== null && `Work ${index + 1} of ${works.length}, ${works[index].title}`}
       </p>
     </main>
   )

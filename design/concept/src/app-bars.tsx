@@ -5,11 +5,9 @@
  * liquid-glass/ are untouched copies, so they can be replaced by newer ones.
  * Sizes and places are set in scene.css, in iOS points.
  *
- * Portfolio is the belt. The other sections only change the title so far, and
- * the two toolbar buttons are placeholders, hidden in scene.css.
+ * Portfolio is the belt. The other sections are empty so far (empty-state.tsx),
+ * and the two toolbar buttons are placeholders, hidden in scene.css.
  */
-import { useState } from 'react'
-
 import { aboutIcon, blogIcon, conceptsIcon, contactIcon, portfolioIcon, starIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassTabBar } from './liquid-glass/glass-tab-bar'
@@ -22,8 +20,7 @@ const SECTIONS = [
   { value: 'contact', label: 'Contact', icon: contactIcon },
 ]
 
-export function AppBars() {
-  const [section, setSection] = useState('portfolio')
+export function AppBars({ section, onSectionChange }: { section: string; onSectionChange: (section: string) => void }) {
   return (
     <>
       <div className="toolbar">
@@ -34,7 +31,7 @@ export function AppBars() {
         <h1 className="toolbar__title">{SECTIONS.find(({ value }) => value === section)?.label}</h1>
       </div>
       <div className="tabs">
-        <GlassTabBar aria-label="Sections" items={SECTIONS} value={section} onValueChange={setSection} />
+        <GlassTabBar aria-label="Sections" items={SECTIONS} value={section} onValueChange={onSectionChange} />
       </div>
     </>
   )

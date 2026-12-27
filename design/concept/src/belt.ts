@@ -31,6 +31,24 @@ const LOOK = {
   glow: 0.85        // strength of the blurred shadow under the work in the phone
 };
 
+// Leaving the works for another section, a ring of light closes in from beyond
+// the window on the phone and sweeps the works beside it in behind the phone.
+// Coming back is the same thing played backwards. Inside the phone nothing
+// moves: there a section replaces another at once, as iOS does.
+// Tune live from the console: Scene.wave.colour = 1; Scene.gone(0.5) holds one
+// moment of leaving (0 to 1), Scene.gone(null) lets go of it.
+const WAVE = {
+  leave: 0.9,    // s for the ring to close in
+  back: 0.95,    // s for it to run out again
+  haste: 1.6,    // how much it speeds up towards the phone; 1 is an even pace
+  spread: 2.5,   // how much the dispersion of the works grows, in times its own
+  colour: 0.72,  // strength of the ring's colour, at most 1
+  tail: 0.17,    // length of the colour behind the front, in window widths, at least 170 px
+  push: 26,      // px the picture is pushed at the front
+  split: 9,      // px red and blue are read apart there
+  blur: 7        // px of blur just behind it
+};
+
 const GAP = 0.177;        // space between works, in work widths
 
 // Every scroll gesture moves the belt by exactly one work. The centred work
@@ -80,8 +98,23 @@ const frag = (count: number) => `#version 300 es
   uniform float uGlow;
   uniform vec3  uBg;
   uniform sampler2DArray uCovers;
+  // All 0 while the works rest: none of it is worked out then.
+  uniform float uGone;           // how far the works are gone, 0 to 1
+  uniform float uEmpty;          // 1 while another section is up in the phone
+  uniform float uCalm;           // 1 under reduced motion: they only fade
+  uniform float uHome;           // the work in the phone
+  uniform float uFront;          // how far the ring's front is from the phone, px
+  uniform float uOut;            // 1 while it runs outwards, 0 while it closes in
+  uniform float uSwell;          // strength of its colour
+  uniform float uTail;           // css px
+  uniform vec3  uBend;           // push, split and blur at the front, css px
+  uniform vec2  uBody;           // half the phone's body, css px, hidden by the bezel
+  uniform float uBodyCorner;
 
   out vec4 outColor;
+
+  bool inPhone = false;          // this pixel is of the phone, not of the page
+  float away = 0.0;              // and how far it is from the phone's outline, px
 
   float rim(vec2 p) { return max(abs(p.x) - uFlat, 0.0) / max(uSize.x * 0.5 - uFlat, 1.0); }
 
@@ -134,7 +167,7 @@ const frag = (count: number) => `#version 300 es
     vec2 local = vec2((along - index) * uPitch, p.y - uRise + 18.0 * unit);
     vec2 size = uCard * 0.5 - vec2(10.0, 8.0) * unit;
     float share = 1.0 - smoothstep(-24.0 * unit, 24.0 * unit, box(abs(local) - size, uCorner * 1.5));
-    share *= uGlow * max(1.0 - 2.0 * abs(index - uPos), 0.0) * (1.0 - smoothstep(uPhone.x * 0.96, uPhone.x, abs(p.x)));
+    share *= uGlow * (uEmpty > 0.0 && inPhone ? 0.0 : 1.0) * max(1.0 - 2.0 * abs(index - uPos), 0.0) * (1.0 - smoothstep(uPhone.x * 0.96, uPhone.x, abs(p.x)));
     if (share <= 0.0) return vec4(0.0);
     vec2 uv = clamp(vec2(0.5) + local / uCard * vec2(1.0, -1.0), 0.04, 0.96);
     return vec4(cover(int(index), uv, float(textureSize(uCovers, 0).x) * 0.12), 1.0) * share;
@@ -143,6 +176,18 @@ const frag = (count: number) => `#version 300 es
   // The flat belt at src. toBelt maps a step on the screen to one on the belt,
   // so edges are equally soft on the screen however the glass stretches them.
   vec4 belt(vec2 src, mat2 toBelt, float blur) {
+    float kept = 1.0;
+    if (uGone > 0.0 && !inPhone) {
+      // Those beside the phone are squeezed towards it, their outer edge
+      // carried by the front; past the front the page is already empty.
+      float reach = max(uSize.x * 0.5 - uBody.x, 160.0); // on a narrow window too
+      float k = uCalm > 0.0 ? 1.0 : clamp(uFront / reach, 0.04, 1.0);
+      vec2 by = vec2(k, mix(k, 1.0, 0.4));
+      src = vec2(0.0, uRise) + (src - vec2(0.0, uRise)) / by;
+      toBelt = mat2(toBelt[0] / by, toBelt[1] / by);
+      kept = uCalm > 0.0 ? 1.0 - uGone : (1.0 - smoothstep(0.82, 1.0, uGone)) * (1.0 - smoothstep(-12.0, 48.0, away - uFront));
+      if (kept <= 0.0) return vec4(0.0);
+    }
     float soft = max(blur, 0.6);
     float corner = max(uCorner * 1.5, soft); // any less and a soft corner shows its diagonal
     float along = src.x / uPitch + uPos;
@@ -159,18 +204,78 @@ const frag = (count: number) => `#version 300 es
       vec2 local = vec2((along - float(index)) * uPitch, src.y - uRise);
       float dist = box((abs(local) - uCard * 0.5) * toScreen, corner);
       float share = 1.0 - smoothstep(-soft, soft, dist);
+      if (uGone > 0.0 && !inPhone) { // only the two beside the phone's own
+        float off = abs(float(index) - uHome);
+        if (off < 0.5 || off > 1.5) continue;
+      }
       if (share > 0.0) sum += vec4(cover(index, vec2(0.5, 0.5) + local / uCard * vec2(1.0, -1.0), texels), 1.0) * share;
     }
-    return sum / max(sum.a, 1.0);
+    return sum / max(sum.a, 1.0) * kept;
+  }
+
+  // The ring's hue, going round it: lilac, blue, cyan, pink, mixed in OKLab.
+  vec3 lab(vec3 c) {
+    vec3 l = pow(c, vec3(2.2));
+    vec3 m = pow(mat3(0.4122, 0.2119, 0.0883, 0.5363, 0.6807, 0.2817, 0.0514, 0.1074, 0.6300) * l, vec3(1.0 / 3.0));
+    return mat3(0.2105, 1.9780, 0.0259, 0.7936, -2.4286, 0.7828, -0.0041, 0.4506, -0.8087) * m;
+  }
+  vec3 rgbOf(vec3 c) {
+    vec3 m = mat3(1.0, 1.0, 1.0, 0.3963, -0.1056, -0.0895, 0.2158, -0.0639, -1.2915) * c;
+    vec3 l = mat3(4.0767, -1.2684, -0.0042, -3.3077, 2.6098, -0.7035, 0.2310, -0.3413, 1.7068) * (m * m * m);
+    return pow(clamp(l, 0.0, 1.0), vec3(1.0 / 2.2));
+  }
+  vec3 hue(float turn) {
+    vec3 c[4] = vec3[4](vec3(0.70, 0.56, 1.00), vec3(0.34, 0.55, 1.00), vec3(0.35, 0.85, 0.98), vec3(1.00, 0.60, 0.82));
+    float at = fract(turn) * 4.0;
+    int i = int(at);
+    return rgbOf(mix(lab(c[i]), lab(c[(i + 1) % 4]), smoothstep(0.0, 1.0, fract(at))));
+  }
+
+  // The ring at this pixel. \`ahead\` is measured the way it travels, so its
+  // colour and its trough always trail it; turned back midway, the two ways
+  // fade into each other.
+  float bump(float x, float middle, float width) { return exp(-pow((x - middle) / width, 2.0)); }
+  float body(float ahead) {
+    return ahead > 0.0 ? bump(ahead, 0.0, uTail * 0.09) : pow(max(1.0 + ahead / uTail, 0.0), 2.3);
+  }
+  float crest(float ahead) { return bump(ahead, -14.0, 26.0) - 0.4 * bump(ahead, -80.0, 44.0); }
+
+  void shine(vec2 p) {
+    float x = away - uFront;
+    float a = uSwell * mix(body(-x), body(x), uOut);
+    if (a <= 0.0) return;
+    float turn = atan(p.y, p.x) / 6.2832 + away / (uSize.x * 1.6);
+    float milk = 0.85 * mix(bump(-x, -16.0, 20.0), bump(x, -16.0, 20.0), uOut);
+    vec3 c = mix(hue(turn), vec3(0.97, 0.97, 1.0), milk);
+    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+    outColor = vec4(c * a, a) + outColor * (1.0 - a);
   }
 
   void main() {
     vec2 p = gl_FragCoord.xy / uDpr - uSize * 0.5;
+    vec2 at = p, out_ = vec2(0.0); // where this pixel is, and the way out of the phone
+    float push = 0.0, soft = 0.0;
+    bool waving = false;
+    if (uGone > 0.0 || uEmpty > 0.0) {
+      vec2 q = abs(p) - uBody + uBodyCorner;
+      away = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uBodyCorner;
+      inPhone = away < 0.0;
+      if (inPhone && uEmpty > 0.0) { outColor = vec4(0.0); return; }
+      waving = !inPhone && uSwell > 0.0;
+      if (waving) {
+        float x = away - uFront;
+        out_ = sign(p) * normalize(max(q, 0.0) + 1e-4);
+        push = uSwell * mix(-crest(-x), crest(x), uOut); // signed: it pushes the way it goes
+        soft = uSwell * mix(bump(-x, -44.0, 34.0), bump(x, -44.0, 34.0), uOut);
+        p -= out_ * uBend.x * push;
+      }
+    }
     if (abs(p.x) <= uFlat) {
       vec4 b = belt(p, mat2(1.0), 0.0);
       b += glow(p) * (1.0 - b.a);
       // The works dim behind the phone's frame, so the change is never seen.
       outColor = b * mix(1.0, uAside, smoothstep(uPhone.x, uPhone.y, abs(p.x)));
+      if (waving) shine(at);
       return;
     }
 
@@ -179,13 +284,13 @@ const frag = (count: number) => `#version 300 es
     vec2 px = p + vec2(0.5, 0.0), py = p + vec2(0.0, 0.5);
     mat2 toBelt = mat2(trace(px, surface(px), uIor) - mid, trace(py, surface(py), uIor) - mid) * 2.0;
     float t = rim(p);
-    float blur = uFrost * t * t;
+    float blur = uFrost * t * t + uBend.z * soft;
 
     vec3 light = vec3(0.0), total = vec3(0.0);
     float seen = 0.0;
     for (int i = 0; i < uBands; i++) {
       float s = float(i) / float(uBands - 1) * 2.0 - 1.0; // -1 blue, 1 red
-      vec4 b = belt(trace(p, normal, uIor + s * uDispersion), toBelt, blur);
+      vec4 b = belt(trace(p, normal, uIor + s * uDispersion) + out_ * s * uBend.y * push, toBelt, blur);
       // How much red, green and blue there is in this wavelength.
       vec3 d = vec3(s) - vec3(0.7, 0.0, -0.7);
       vec3 w = exp(-4.0 * d * d);
@@ -203,6 +308,7 @@ const frag = (count: number) => `#version 300 es
     // first few pixels of cover so untouched page stays untouched.
     float alpha = smoothstep(0.0, 0.02, seen);
     outColor = vec4(clamp(color, 0.0, 1.0) * alpha, alpha) * uAside;
+    if (waving) shine(at);
   }`;
 
 type Belt = {
@@ -215,7 +321,7 @@ type Belt = {
   onOpen: (index: number) => void
 }
 
-/** Starts the belt, and returns what stops it. */
+/** Starts the belt, and returns what stops it and what takes its works away. */
 export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen }: Belt) {
   // Null where there is no WebGL 2, which is checked once, at the start.
   // The drawing is kept for the glass, which reads what is behind it.
@@ -317,6 +423,13 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
   let velocity = 0;
   let pitch = 1;
 
+  // \`gone\` runs from 0 to 1 while another section is up, and back when it is
+  // not: the one value the whole transition is played from, either way.
+  let shown = true;
+  let gone = 0;
+  let outward = 0;                 // which way the ring goes, eased on a turn
+  let held: number | null = null;  // Scene.gone()
+
   const drawBelt = () => {
     const w = scene.clientWidth, h = scene.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -351,9 +464,27 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     gl.uniform1f(uniforms.uPull, pull * zone);
     gl.uniform1f(uniforms.uPullCurve, Math.min(LOOK.curve, 0.9 / pull));
     gl.uniform1f(uniforms.uCurve, LOOK.curve);
-    gl.uniform1i(uniforms.uBands, pos === target ? 16 : 8); // the eye cannot follow more in motion
+    const at = held ?? gone;
+    gl.uniform1i(uniforms.uBands, pos === target && (at === 0 || at === 1) ? 16 : 8); // the eye cannot follow more in motion
     gl.uniform1f(uniforms.uIor, LOOK.ior);
-    gl.uniform1f(uniforms.uDispersion, LOOK.dispersion);
+    gl.uniform1f(uniforms.uDispersion, LOOK.dispersion * (calm.matches ? 1 : 1 + WAVE.spread * at));
+    gl.uniform1f(uniforms.uGone, at);
+    gl.uniform1f(uniforms.uEmpty, shown ? 0 : 1);
+    gl.uniform1f(uniforms.uCalm, calm.matches ? 1 : 0);
+    gl.uniform1f(uniforms.uHome, home);
+    // The edge of the clip lies inside the bezel, which hides it.
+    const screenHalf = phoneHalf * 457 / 495, lip = (phoneHalf - screenHalf) / 2;
+    const bodyX = screenHalf + lip, bodyY = bezel.offsetHeight / 2 * 992 / 1024 + lip;
+    gl.uniform2f(uniforms.uBody, bodyX, bodyY);
+    gl.uniform1f(uniforms.uBodyCorner, screenHalf * 2 * 0.16 + lip);
+    // The ring starts past the far corners.
+    const far = Math.hypot(Math.max(0, w / 2 - bodyX), Math.max(0, h / 2 - bodyY)) + 60;
+    const ramp = (from: number, to: number) => { const t = Math.min(1, Math.max(0, (at - from) / (to - from))); return t * t * (3 - 2 * t); };
+    gl.uniform1f(uniforms.uFront, far * (1 - Math.pow(at, WAVE.haste)));
+    gl.uniform1f(uniforms.uOut, held === null ? outward : 0);
+    gl.uniform1f(uniforms.uSwell, calm.matches ? 0 : WAVE.colour * ramp(0, 0.15) * (1 - ramp(0.8, 1)));
+    gl.uniform1f(uniforms.uTail, Math.max(170, WAVE.tail * w));
+    gl.uniform3f(uniforms.uBend, WAVE.push, WAVE.split, WAVE.blur);
     gl.uniform1f(uniforms.uDepth, LOOK.depth * h);
     gl.uniform2f(uniforms.uPhone, phoneHalf * 457 / 495, phoneHalf);
     gl.uniform1f(uniforms.uAside, LOOK.aside);
@@ -394,8 +525,17 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
       if (Math.abs(pos - target) < 0.0002 && Math.abs(velocity) < 0.002) { pos = target; velocity = 0; }
     }
 
+    const goal = shown ? 0 : 1;
+    if (gone !== goal) {
+      const time = calm.matches ? 0.2 : goal ? WAVE.leave : WAVE.back;
+      gone = goal ? Math.min(1, gone + dt / time) : Math.max(0, gone - dt / time);
+    }
+    const way = shown ? 1 : 0;
+    outward += (way - outward) * Math.min(1, dt * 9);
+    if (Math.abs(way - outward) < 0.01) outward = way;
+
     draw();
-    if (pos !== target) { wake(); return; }
+    if (pos !== target || gone !== goal) { wake(); return; }
     lastTime = null;
     // The glass bars mirror what is around them, and look again after a scroll.
     scene.dispatchEvent(new Event('scroll'));
@@ -436,7 +576,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     const covered = windowIsOpen(); // then the window scrolls, not the belt
     if (!covered) event.preventDefault();
-    if (drag) return;
+    if (drag || !shown) return;
 
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scene.clientHeight : 1;
     const px = unit * (Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX);
@@ -502,7 +642,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
   }, { signal });
 
   scene.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return; // ctrl+click is a right click on a Mac
+    if (!shown || !event.isPrimary || event.button !== 0 || event.ctrlKey) return; // ctrl+click is a right click on a Mac
     const target = event.target as Element;
     if (target.closest('.app')) return; // the bars in the phone have a drag of their own
     // A mouse scrolls, and drags only the work in the phone. A finger has no
@@ -541,7 +681,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
 
   const KEYS: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
-    if (windowIsOpen()) return;
+    if (windowIsOpen() || !shown) return;
     const on = event.target as Element;
     if (event.key === ' ' && on.closest('a, button')) return;
     if (on.closest('.app')) return; // arrow keys move between tabs there
@@ -571,15 +711,33 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
 
   Object.assign(window, { Scene: {
     feel: FEEL,
+    wave: WAVE,
+    gone: (value: number | null) => { held = value; wake(); },
     look: new Proxy(LOOK, { set: (o, key, value) => { Reflect.set(o, key, value); wake(); return true; } }),
     jump: (value: number) => { pos = target = home = value; velocity = 0; wake(); }
   } });
 
-  return () => {
+  const show = (next: boolean) => {
+    if (next === shown) return;
+    shown = next;
+    drag = null;
+    endWheel();
+    target = home;
+    // At rest the ring turns at once; midway it is eased round.
+    if (gone === 0 || gone === 1) outward = next ? 1 : 0;
+    // The phone changes now, in the same paint as its own content.
+    draw();
+    scene.dispatchEvent(new Event('scroll'));
+    wake();
+  };
+
+  const stop = () => {
     life.abort();
     resize.disconnect();
     clearTimeout(wheel.timer);
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = -1; // a late cover wakes nothing
   };
+
+  return { show, stop };
 }

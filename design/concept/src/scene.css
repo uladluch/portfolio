@@ -200,6 +200,31 @@ html, body {
   height: auto;
 }
 
+/* What a section with nothing in it shows: Content Unavailable of the kit,
+   between the title and the tab bar. It is simply there, as in iOS. */
+.empty {
+  --symbol: 44;
+  position: absolute;
+  left: calc(var(--pt) * 32);
+  right: calc(var(--pt) * 32);
+  top: calc(var(--pt) * 155);
+  bottom: calc(var(--pt) * 83);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: 400 calc(var(--pt) * 15) / 1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+  color: rgb(60 60 67 / 0.6); /* Labels/Secondary */
+  text-align: center;
+}
+.empty h2 {
+  margin: calc(var(--pt) * 14) 0 calc(var(--pt) * 6);
+  font: 700 calc(var(--pt) * 22) / 1.27 -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-sans);
+  color: #000;
+}
+.empty p { margin: 0; }
+.empty a { color: #08f; text-decoration: none; pointer-events: auto; }
+
 /* The work inside the phone: as wide as the content, 16 from each side like the
    title, and 24 clear of the title and of the tab bar.
    belt.ts draws every work of the belt at this size, and this is the one place
@@ -219,6 +244,7 @@ html, body {
   cursor: grab;
   touch-action: none;
 }
+.grip[data-away] { visibility: hidden; } /* it still gives the belt its measure */
 .grip:focus-visible { outline: 3px solid #08f; outline-offset: 3px; }
 .grip:active { cursor: grabbing; }
 
