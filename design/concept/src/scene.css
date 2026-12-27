@@ -255,23 +255,23 @@ html, body {
   height: 100%;
 }
 
-/* Logo above the phone, company line below it: one quiet pair, each centred in
-   the strip the phone leaves free, and never far from the edge of the window. */
+/* Logo above the phone, company line below it: one quiet pair, each the same
+   --gap from the phone, whatever the window. The gap is from what is seen: the
+   13 under the logo's strokes and the 6 over the letters are taken back. */
 .mark,
 .colophon {
+  --gap: min(36px, var(--strip) * 0.36);
   position: fixed;
   z-index: 1;
   left: 0;
   right: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
-  height: min(var(--strip), 96px);
   color: var(--ink-muted);
   pointer-events: none; /* the belt stays draggable underneath */
 }
 
-.mark { top: 0; }
+.mark { bottom: calc(100% - var(--strip) + var(--gap) - 13px); }
 
 .mark a {
   padding: var(--space-2);
@@ -301,7 +301,7 @@ html, body {
 }
 
 .colophon {
-  bottom: 0;
+  top: calc(100% - var(--strip) + var(--gap) - 6px);
   font: var(--text-small) var(--font-sans);
 }
 
