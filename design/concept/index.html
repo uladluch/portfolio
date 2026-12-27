@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Portfolio carousel concept</title>
-  <meta name="claude:search" content="A full-screen, non-scrolling carousel prototype. An iPhone stands still in the centre while coloured squares slide through its screen as you scroll, swipe or press the arrow keys. Squares near the left and right edges stretch, blur and split into rainbow fringes like glass." />
+  <meta name="claude:search" content="A full-screen, non-scrolling carousel prototype. An iPhone stands still in the centre while coloured squares slide through its screen as you scroll, swipe or press the arrow keys. Squares near the left and right edges stretch, blur and split into rainbow fringes like glass. A liquid glass contact button sits in the top right corner and a centred company line at the bottom." />
   <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="scene.css" />
 </head>
 <body>
@@ -15,6 +18,14 @@
     <img class="phone__bezel" src="bezel.webp" width="990" height="2048" alt="" draggable="false" />
     <p class="visually-hidden" aria-live="polite"></p>
   </main>
+
+  <a class="contact" href="mailto:hello@luch.dev" data-glass>Contact me</a>
+
+  <footer class="colophon">
+    <a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d" target="_blank" rel="noopener noreferrer">Luch Dev, NIP: PL1133202275</a>, 2026. &copy; All rights reserved.
+  </footer>
+
   <script src="scene.js"></script>
+  <script src="glass.js" defer></script>
 </body>
 </html>

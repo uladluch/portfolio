@@ -47,7 +47,10 @@
   const status = scene.querySelector('[aria-live]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+  // preserveDrawingBuffer: the glass controls read the belt back to bend it.
+  const gl = canvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true
+  });
   if (!gl) { console.warn('[scene] WebGL 2 is not available, the belt cannot be drawn'); return; }
 
   const VERT = `#version 300 es
@@ -290,7 +293,8 @@
     wheel.sign = 0;
   };
 
-  scene.addEventListener('wheel', (event) => {
+  // On the window, so scrolling over the footer or a button moves the belt too.
+  window.addEventListener('wheel', (event) => {
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();
     if (drag) return;
@@ -368,6 +372,7 @@
 
   const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
+    if (event.key === ' ' && event.target.closest('a, button')) return;
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     endWheel();
