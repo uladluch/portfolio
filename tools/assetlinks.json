@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.luch.antigravity",
+      "sha256_cert_fingerprints": [
+        "EF:A6:1E:32:5E:97:21:F0:78:0A:4B:1B:D3:BF:A4:66:EB:4C:C1:6A:4B:8C:3A:FF:FF:70:7B:B2:B3:16:BF:67"
+      ]
+    }
+  }
+]

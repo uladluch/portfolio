@@ -1,0 +1,8 @@
+{
+  // www.luch.dev: only a redirect to luch.dev. `npx wrangler deploy` from this folder.
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "www-luch-dev",
+  "compatibility_date": "2026-12-01",
+  "main": "worker.js",
+  "workers_dev": true
+}

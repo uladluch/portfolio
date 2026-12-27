@@ -47,7 +47,7 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 
-# Build output — the deploy workflow assembles this in CI
+# Build output — tools/build-site.sh assembles this
 _site/
 
 # Logs and scratch
