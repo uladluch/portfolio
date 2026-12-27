@@ -6,6 +6,7 @@ import './glass.css'
 import './scene.css'
 
 import { CaseStudy } from './case-study'
+import { haptic } from './haptics'
 import { Colophon, Headline, Mark } from './page-chrome'
 import type { WordLens } from './word-lens'
 import { Scene } from './scene'
@@ -20,12 +21,12 @@ function App() {
       <Mark />
       <Scene
         works={WORKS}
-        onOpen={setWork}
+        onOpen={(next) => { haptic('tick'); setWork(next) }}
         onFocus={({ role }, back, force) => word.current?.turn(role, back, force)}
         onPush={({ role }, push) => word.current?.lean(role, push)}
       />
       <Colophon />
-      <CaseStudy work={work} onClose={() => setWork(null)} />
+      <CaseStudy work={work} onClose={() => { haptic('tick'); setWork(null) }} />
     </>
   )
 }

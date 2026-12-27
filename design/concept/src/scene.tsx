@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { AppBars } from './app-bars'
 import { EmptyState } from './empty-state'
+import { HapticTap } from './haptic-tap'
+import { haptic } from './haptics'
 import bezelImage from './assets/bezel.webp'
 import { startBelt } from './belt'
 import { SystemBars } from './system-bars'
@@ -54,6 +56,7 @@ export function Scene({ works, onOpen, onFocus, onPush }: Props) {
         focused.current = at
         focus.current(works[at], ahead > works.length / 2, force)
       },
+      onArrive: () => haptic('align'),
       onOpen: (at) => open.current(works[at]),
     })
     belt.current = started
@@ -68,12 +71,14 @@ export function Scene({ works, onOpen, onFocus, onPush }: Props) {
       <div className="phone__screen" />
       <canvas ref={canvas} className="belt" aria-hidden="true" />
       <div className="app">
-        <AppBars section={section} onSectionChange={setSection} />
+        <AppBars section={section} onSectionChange={(next) => { haptic('tick'); setSection(next) }} />
         {away && <EmptyState section={section} />}
       </div>
       <SystemBars />
       <img ref={bezel} className="phone__bezel" src={bezelImage} width="990" height="2048" alt="" draggable="false" />
-      <button ref={grip} className="grip" type="button" data-away={away || undefined} aria-label={`${works[index ?? 0].title}, open the case study`} />
+      <button ref={grip} className="grip" type="button" data-away={away || undefined} aria-label={`${works[index ?? 0].title}, open the case study`}>
+        <HapticTap />
+      </button>
       <p className="visually-hidden" aria-live="polite">
         {!away && index !== null && `Work ${index + 1} of ${works.length}, ${works[index].title}`}
       </p>

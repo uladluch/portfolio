@@ -15,6 +15,7 @@
  */
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
+import { HapticTap } from './haptic-tap'
 import { closeIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassCard } from './liquid-glass/glass-card'
@@ -104,7 +105,7 @@ export function GlassWindow({ open, title, action, onClose, closeLabel = 'Close'
         <div className="glass-window__scroll" tabIndex={-1}>{children}</div>
         <header className="glass-window__bar">
           <span className="glass-window__grabber" aria-hidden="true" />
-          <GlassButton className="glass-window__close" aria-label={closeLabel} onClick={onClose}>{closeIcon}</GlassButton>
+          <GlassButton className="glass-window__close" aria-label={closeLabel} onClick={onClose}>{closeIcon}<HapticTap /></GlassButton>
           <h2 id={titleId}>{title}</h2>
           <div className="glass-window__action">{action}</div>
         </header>

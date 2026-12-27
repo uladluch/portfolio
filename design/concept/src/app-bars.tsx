@@ -9,16 +9,18 @@
  * and the two toolbar buttons are placeholders, hidden in scene.css.
  */
 import { aboutIcon, blogIcon, conceptsIcon, contactIcon, portfolioIcon, starIcon } from './icons'
+import { HapticTap } from './haptic-tap'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassTabBar } from './liquid-glass/glass-tab-bar'
 
+// An icon carries the iPhone's tick: it lies over the whole tab, the button.
 const SECTIONS = [
   { value: 'blog', label: 'Blog', icon: blogIcon },
   { value: 'concepts', label: 'Concepts', icon: conceptsIcon },
   { value: 'portfolio', label: 'Portfolio', icon: portfolioIcon },
   { value: 'about', label: 'About', icon: aboutIcon },
   { value: 'contact', label: 'Contact', icon: contactIcon },
-]
+].map(({ icon, ...section }) => ({ ...section, icon: <>{icon}<HapticTap /></> }))
 
 export function AppBars({ section, onSectionChange }: { section: string; onSectionChange: (section: string) => void }) {
   return (

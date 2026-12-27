@@ -473,3 +473,22 @@ html, body {
     height: calc(var(--screen-h) - var(--title-top) - var(--pt) * (65 + 86) - var(--tabs-bottom));
   }
 }
+
+/* haptic-tap.tsx: an iPhone's tick. The label covers what it is in; its switch
+   is unseen, at its own size, as a hidden or clipped one is silent. */
+.haptic {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  border-radius: inherit;
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.haptic-switch {
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}

@@ -6,6 +6,8 @@
  * light up along with it. Both are in glass-window.css.
  */
 
+import { haptic } from './haptics'
+
 const FAR = 0.3     // share of the card's height that is far enough to close it
 const FAST = 0.5    // px per ms; a flick this quick closes it from anywhere
 const STIFF = 0.12  // how much of a pull upwards it follows
@@ -37,7 +39,10 @@ export function startSheetDrag({ dialog, card, bar, scroll }: Parts, onClose: ()
   const move = (y: number, time: number) => {
     if (from === null) return
     const pull = y - from
+    const far = card.offsetHeight * FAR
+    const was = offset
     offset = pull > 0 ? pull : pull * STIFF
+    if (was <= far && offset > far) haptic('edge') // let go here, and it closes
     if (time > last.time) speed = 0.6 * ((y - last.y) / (time - last.time)) + 0.4 * speed
     last = { y, time }
     card.style.translate = `0 ${offset}px`
