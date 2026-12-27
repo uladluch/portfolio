@@ -37,7 +37,7 @@
                       // real glass bends blue the most, which is a negative value here
     depth: 1.2,       // from the face of the glass to the belt, in window heights
     frost: 0.05,      // roughness of the glass at the rim: its blur, in window heights
-    aside: 0.5,       // opacity of the works beside the phone, so that the phone leads
+    aside: 0.85,      // opacity of the works beside the phone, so that the phone leads
     corner: 0.094,    // corner radius of a work, in its widths; 34 pt in the phone
     glow: 0.85        // strength of the blurred shadow under the work in the phone
   };
