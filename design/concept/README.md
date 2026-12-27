@@ -23,8 +23,8 @@ npm run build    # type check, then the site in dist/
 - At 600 px wide and less the site is the app alone: no bezel, logo, company line
   or works around it (end of `src/scene.css`).
 - Sound (`src/sound.ts`), only with a mouse or a trackpad, made with Web Audio:
-  ticks as the belt travels, like a watch's crown, a click as a work seats, a
-  button's down and up for taps. It needs one click or key first.
+  ticks as the belt travels, like a watch's crown, and a button's down and up
+  for taps. It needs one click or key first.
   `Scene.sound(false)` turns it off and is remembered; on localhost keys 1, 2,
   3 try other voices.
 - Haptics (`src/haptics.ts`, named moments): a browser's own haptics if it ever

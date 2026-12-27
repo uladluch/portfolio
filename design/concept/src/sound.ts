@@ -1,8 +1,8 @@
 /*
  * What a computer with a mouse or a trackpad hears in place of the haptics it
  * does not have (haptics.ts), after the Digital Crown of an Apple Watch: light
- * ticks as the belt really travels, fast and then spread out as it slows, a
- * fuller click as a work seats, and the down and up of a button for a tap.
+ * ticks as the belt really travels, fast and then spread out as it slows, and
+ * the down and up of a button for a tap.
  *
  * Nothing is loaded. Each click is made as it is played, the way a small hard
  * thing rings: a contact of under a millisecond sets off a few damped, not
@@ -31,13 +31,10 @@ export const SOUND = {
   voice: 'Crown' as VoiceName,  // on localhost, keys 1, 2, 3 try the others
   detents: 6,                   // ticks on the way from one work to the next
   apart: 0.018,                 // s, the closest two ticks may come
-  seat: 0.04,                   // works short of its place where a work clicks in
   fast: 4,                      // works a second, at which a tick is at its loudest and brightest
   // Peaks in dBFS. `pitch` scales the resonances, `body` the low knock.
   tick: { slow: -36, fast: -32, pitch: 1, body: 1, long: 1 },
-  seated: { db: -27, pitch: 0.78, body: 2.4, long: 1.35 },
   give: { db: -37, pitch: 1.05, body: 0.6, long: 0.8 },
-  back: { db: -35, pitch: 0.72, body: 1.4, long: 1 },
   open: { db: -27, pitch: 0.74, body: 2, long: 1.3, up: { db: -31, pitch: 1 } },
   close: { db: -28, pitch: 0.6, body: 2.4, long: 1.3, up: { db: -32, pitch: 0.8 } },
   lift: [35, 60],               // ms between a button's down and its up
@@ -154,7 +151,8 @@ const soon = () => (audio?.currentTime ?? 0) + 0.005
 /**
  * The belt has moved from `was` to `pos` (in works) over the last `dt` seconds,
  * heading for `target`: a tick for each detent passed, timed to when in the
- * frame it was passed. The work's own place is left to the click of seating.
+ * frame it was passed. None at the work's own place: the last detent short of
+ * it is the last tick.
  */
 export function travel(was: number, pos: number, target: number, dt: number) {
   if (!heard() || pos === was) return
@@ -173,9 +171,7 @@ export function travel(was: number, pos: number, target: number, dt: number) {
   }
 }
 
-export const seated = () => play(SOUND.seated, soon())
 export const give = () => play(SOUND.give, soon())
-export const back = () => play(SOUND.back, soon())
 
 /** A button's down and, a moment later, its lighter up. */
 export function tap(way: 'open' | 'close') {
@@ -213,7 +209,7 @@ if (computer) {
       label.textContent = `${event.key} ${name}`
       clearTimeout(gone)
       gone = window.setTimeout(() => { label?.remove(); label = null }, 1000)
-      window.setTimeout(seated, 40) // to hear it
+      window.setTimeout(() => tap('open'), 40) // to hear it
     })
   }
 }

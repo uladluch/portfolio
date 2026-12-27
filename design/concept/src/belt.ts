@@ -12,7 +12,7 @@
  * and nothing is painted on top.
  */
 import type { Work } from './works'
-import { SOUND, back, give, seated, sound, travel } from './sound';
+import { SOUND, give, sound, travel } from './sound';
 import { WORD } from './word-lens';
 
 const COVER = [828, 1300] as const; // px a cover is kept at; the shape of the work in the phone
@@ -539,7 +539,6 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
   let draw = drawBelt;
 
   let arriving = false; // a new work is on its way to the phone
-  let seating = false;  // and has yet to be heard to click in
   let giving = false;   // the centred work has begun to give
 
   let frameId: number | null = null;
@@ -564,10 +563,6 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
     }
 
     if (!calm.matches && shown) travel(was, pos, target, dt);
-    if (seating && Math.abs(pos - target) < SOUND.seat) {
-      seating = false;
-      if (shown) seated();
-    }
 
     // All but there: it is felt.
     if (arriving && Math.abs(pos - target) < 0.015) {
@@ -619,7 +614,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
 
   const settleOn = (index: number, force = 0) => {
     target = home = index;
-    arriving = seating = true;
+    arriving = true;
     giving = false;
     onSettle(wrap(index), force);
     wake();
@@ -636,7 +631,6 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush,
   const drop = () => {
     target = home;
     push(0);
-    if (giving) back();
     giving = false;
     wake();
   };
