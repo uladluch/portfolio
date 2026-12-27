@@ -13,6 +13,8 @@ npm run build    # type check, then the site in dist/
   plays the ring that takes them away when another section is up (`Scene.wave`
   and `Scene.gone(0.5)` in the console tune and hold it). The phone's screen
   takes a light tint from the work in it (`Scene.look.tint`, 0 is white).
+- The logo sits halfway between the phone and the company line; above the phone
+  is left empty (`.masthead` in `src/scene.css`).
 - At 600 px wide and less the site is the app alone: no bezel, logo, company line
   or works around it (end of `src/scene.css`).
 - `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.

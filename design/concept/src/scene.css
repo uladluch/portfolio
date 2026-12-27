@@ -13,6 +13,7 @@
   --screen-h: calc(var(--phone-h) * 992 / 1024);
   --pt: calc(var(--screen-w) / 393); /* one iOS point; the screen is 393 wide */
   --strip: calc((100vh - var(--phone-h)) / 2);
+  --foot: max(env(safe-area-inset-bottom), min(10px, var(--strip) * 0.16));
 }
 
 @supports (height: 1dvh) {
@@ -279,12 +280,16 @@ html, body {
 }
 
 .masthead {
-  top: 0;
-  height: var(--strip);
+  /* Halfway from the phone to the capitals of the company line, 14.5px above
+     its foot. --room is what lies between, and the logo leaves 8px each side. */
+  --room: calc(var(--strip) - var(--foot) - 14.5px);
+  --mark: min(26px, (var(--room) - 16px) * 1.354);
+  bottom: calc(var(--foot) + 14.5px);
+  height: var(--room);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: center;
 }
 
 .masthead .mark {
@@ -304,9 +309,14 @@ html, body {
 /* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
    keeps the angle it reached when the pointer leaves. The margins take back the
    empty part of the box around the strokes. */
+@media (max-height: 480px) {
+  .masthead .mark { display: none; } /* no room for it */
+}
 .masthead svg {
   display: block;
-  margin: -2.7px 0 -4.1px;
+  width: var(--mark);
+  height: var(--mark);
+  margin: calc(var(--mark) * -0.104) 0 calc(var(--mark) * -0.158); /* to what is drawn */
   animation: mark-spin 11.54s linear infinite paused;
   fill: none;
   stroke: currentColor;
@@ -324,7 +334,7 @@ html, body {
 }
 
 .colophon {
-  bottom: max(env(safe-area-inset-bottom), min(10px, var(--strip) * 0.16));
+  bottom: var(--foot);
   font: var(--text-small) var(--font-sans);
   color: var(--ink-muted);
 }

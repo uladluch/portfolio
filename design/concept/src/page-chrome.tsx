@@ -1,4 +1,4 @@
-/* What stands around the phone: the logo above it, the company line at the foot of the window. */
+/* What stands around the phone: the logo under it, then the company line at the foot of the window. */
 
 const COMPANY = 'https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d'
 
