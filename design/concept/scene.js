@@ -37,18 +37,19 @@
     swipe: 0.16,    // share of a step a drag needs to change the work
     stiffness: 11   // of the critically damped spring that carries the belt
   };
-  const PAUSE = 90;     // ms without wheel events that end a gesture
+  const PAUSE = 90;     // ms without wheel events that end a gesture's momentum
+  const LET_GO = 350;   // ms without wheel events before a half-made push is forgotten
   const COAST = 450;    // ms; momentum fades faster than this, a hand does not
 
   const scene = document.querySelector('.scene');
   const canvas = scene.querySelector('.belt');
   const screenEl = scene.querySelector('.phone__screen');
+  const grip = scene.querySelector('.grip');
   const bezel = scene.querySelector('.phone__bezel');
   const status = scene.querySelector('[aria-live]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-  if (!gl) { console.warn('[scene] WebGL 2 is not available, the belt cannot be drawn'); return; }
 
   const VERT = `#version 300 es
     in vec2 corner;
@@ -134,7 +135,8 @@
         float s = float(i) / float(BANDS - 1) * 2.0 - 1.0;
         vec4 b = belt(p, s);
         // Red bends the most and blue the least; the bands overlap.
-        vec3 w = exp(-4.0 * pow(vec3(s) - vec3(0.7, 0.0, -0.7), vec3(2.0)));
+        vec3 d = vec3(s) - vec3(0.7, 0.0, -0.7);
+        vec3 w = exp(-4.0 * d * d); // not pow(): undefined below zero
         light += w * (b.rgb + uBg * (1.0 - b.a));
         total += w;
         cover += b.a / float(BANDS);
@@ -196,12 +198,14 @@
 
   /* ------------------------------------------------------------- drawing */
 
+  const wrap = (index) => ((index % WORKS.length) + WORKS.length) % WORKS.length;
+
   let pos = 0;       // where the belt is, in works
   let target = 0;    // where it is heading
   let velocity = 0;
   let pitch = 1;
 
-  const draw = () => {
+  const drawBelt = () => {
     const w = scene.clientWidth, h = scene.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
@@ -237,6 +241,14 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
+  // Without WebGL 2 there is no belt, only the current work in the phone.
+  const drawFlat = () => {
+    pitch = screenEl.offsetWidth * (1 + GAP);
+    grip.style.background = WORKS[wrap(Math.round(pos))];
+  };
+
+  let draw = drawBelt;
+
   let frameId = null;
   let lastTime = null;
 
@@ -269,8 +281,7 @@
 
   const settleOn = (index) => {
     target = home = index;
-    const number = ((index % WORKS.length) + WORKS.length) % WORKS.length + 1;
-    status.textContent = `Work ${number} of ${WORKS.length}`;
+    status.textContent = `Work ${wrap(index) + 1} of ${WORKS.length}`;
     wake();
   };
 
@@ -305,7 +316,7 @@
     const quiet = now - wheel.last;
     wheel.last = now;
 
-    if (quiet > PAUSE) endWheel();
+    if (wheel.spent ? quiet > PAUSE : quiet > LET_GO) endWheel();
     if (wheel.sign && sign !== wheel.sign && size > 2) endWheel();
     wheel.sign = wheel.sign || sign;
 
@@ -320,11 +331,15 @@
     wheel.timer = setTimeout(() => {
       endWheel();
       if (target !== home) { target = home; wake(); }
-    }, PAUSE);
+    }, LET_GO);
 
     if (wheel.spent || now - wheel.moved <= FEEL.hold) return;
 
-    wheel.travel += px;
+    // One click of a mouse wheel is a whole push, even where the system reports
+    // it as a few px. wheelDelta counts such clicks in steps of 120.
+    const ticks = Math.abs(event.wheelDeltaY || event.wheelDeltaX || 0);
+    const click = ticks >= 120 && ticks % 120 === 0;
+    wheel.travel += click ? sign * Math.max(size, FEEL.push) : px;
     if (Math.abs(wheel.travel) >= FEEL.push) {
       wheel.spent = true;
       wheel.level = size;
@@ -339,7 +354,7 @@
   let drag = null;
 
   scene.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return; // ctrl+click is a right click on a Mac
     // A mouse scrolls, and drags only the work in the phone. A finger has no
     // wheel, so it can swipe anywhere.
     if (event.pointerType === 'mouse' && !event.target.closest('.grip')) return;
@@ -350,6 +365,7 @@
 
   scene.addEventListener('pointermove', (event) => {
     if (!drag || event.pointerId !== drag.id) return;
+    if (!event.buttons) { release(event); return; } // the release never reached the page
     const dx = drag.x - event.clientX, dy = drag.y - event.clientY;
     // Swiping up or left both bring the next work, like scrolling down.
     const moved = (Math.abs(dx) >= Math.abs(dy) ? dx : dy) / pitch;
@@ -369,6 +385,7 @@
   };
   scene.addEventListener('pointerup', release);
   scene.addEventListener('pointercancel', release);
+  scene.addEventListener('lostpointercapture', release);
 
   const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
@@ -376,7 +393,7 @@
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     endWheel();
-    step(KEYS[event.key]);
+    step(event.key === ' ' && event.shiftKey ? -1 : KEYS[event.key]);
   });
 
   /* ---------------------------------------------------------------- start */
@@ -384,7 +401,14 @@
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { setup(); wake(); });
 
-  setup();
+  try {
+    if (!gl) throw new Error('WebGL 2 is not available');
+    setup();
+  } catch (error) {
+    console.warn('[scene] showing plain works:', error.message);
+    canvas.hidden = true;
+    draw = drawFlat;
+  }
   new ResizeObserver(wake).observe(scene);
   wake();
 
