@@ -11,10 +11,16 @@ import { startBelt } from './belt'
 import { SystemBars } from './system-bars'
 import type { Work } from './works'
 
-// onFocus: the belt has let go for another work; back is true when it is the one before.
-type Props = { works: Work[]; onOpen: (work: Work) => void; onFocus: (work: Work, back: boolean) => void }
+type Props = {
+  works: Work[]
+  onOpen: (work: Work) => void
+  // The belt has let go for another work; back is true when it is the one before.
+  onFocus: (work: Work, back: boolean, force: number) => void
+  // It gives but holds: push is -1 to 1, next the work that way.
+  onPush: (next: Work, push: number) => void
+}
 
-export function Scene({ works, onOpen, onFocus }: Props) {
+export function Scene({ works, onOpen, onFocus, onPush }: Props) {
   const scene = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const grip = useRef<HTMLButtonElement>(null)
@@ -22,6 +28,7 @@ export function Scene({ works, onOpen, onFocus }: Props) {
   const open = useRef(onOpen)
   const focus = useRef(onFocus)
   const focused = useRef(0)
+  const pushed = useRef(onPush)
   const belt = useRef<ReturnType<typeof startBelt>>(null)
   const [section, setSection] = useState('portfolio')
   const away = section !== 'portfolio'
@@ -30,6 +37,7 @@ export function Scene({ works, onOpen, onFocus }: Props) {
   useEffect(() => {
     open.current = onOpen
     focus.current = onFocus
+    pushed.current = onPush
   })
 
   useEffect(() => {
@@ -39,11 +47,12 @@ export function Scene({ works, onOpen, onFocus }: Props) {
       grip: grip.current!,
       bezel: bezel.current!,
       works,
-      onSettle: (at) => {
+      onPush: (push, next) => pushed.current(works[next], push),
+      onSettle: (at, force) => {
         setIndex(at)
         const ahead = (at - focused.current + works.length) % works.length
         focused.current = at
-        focus.current(works[at], ahead > works.length / 2)
+        focus.current(works[at], ahead > works.length / 2, force)
       },
       onOpen: (at) => open.current(works[at]),
     })

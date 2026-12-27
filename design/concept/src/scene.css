@@ -298,30 +298,25 @@ html, body {
   color: var(--ink);
   white-space: nowrap;
 }
+/* The word in the role's colour. While it changes, word-lens.ts stands both
+   words here and lays its drop of glass over the line. */
+.headline p { position: relative; }
 .headline__word {
   position: relative;
-  display: flex;
-  justify-content: center;
-  transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  font-weight: 700;
 }
-.headline__word > span { flex: none; font-weight: 700; }
-.headline__word > [data-role="Product"] { color: var(--role-product); }
-.headline__word > [data-role="Growth"] { color: var(--role-growth); }
-.headline__out {
+.headline__word > span { position: relative; }
+.headline__word > span + span {
   position: absolute;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  animation: headline-out 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
-.headline__in { animation: headline-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
-.headline p[data-back] { --turn: -1; }
-@keyframes headline-in { from { opacity: 0; translate: 0 calc(var(--turn, 1) * 0.6em); filter: blur(5px); } }
-@keyframes headline-out { to { opacity: 0; translate: 0 calc(var(--turn, 1) * -0.6em); filter: blur(5px); } }
-@media (prefers-reduced-motion: reduce) {
-  .headline__word { transition: none; }
-  .headline__in { animation: none; }
-  .headline__out { display: none; }
+.headline__word > [data-role='Product'] { color: var(--role-product); }
+.headline__word > [data-role='Growth'] { color: var(--role-growth); }
+.headline__glass {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  pointer-events: none;
 }
 .masthead,
 .colophon {

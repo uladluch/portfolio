@@ -12,6 +12,7 @@
  * and nothing is painted on top.
  */
 import type { Work } from './works'
+import { WORD } from './word-lens';
 
 const COVER = [828, 1300] as const; // px a cover is kept at; the shape of the work in the phone
 
@@ -336,12 +337,13 @@ type Belt = {
   grip: HTMLElement  // the work in the phone: its place and size, and what a mouse can drag
   bezel: HTMLElement
   works: Work[]      // in belt order; the belt loops
-  onSettle: (index: number) => void
+  onSettle: (index: number, force: number) => void // force: how hard it was pushed, 0 to 1
+  onPush: (push: number, next: number) => void // it gives but holds: -1 to 1, and the work that way
   onOpen: (index: number) => void
 }
 
 /** Starts the belt, and returns what stops it and what takes its works away. */
-export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen }: Belt) {
+export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onPush, onOpen }: Belt) {
   // Null where there is no WebGL 2, which is checked once, at the start.
   // The drawing is kept for the glass, which reads what is behind it.
   const gl = canvas.getContext('webgl2', {
@@ -596,15 +598,16 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
 
   let home = 0;      // the work the belt last settled on
 
-  const settleOn = (index: number) => {
+  const settleOn = (index: number, force = 0) => {
     target = home = index;
-    onSettle(wrap(index));
+    onSettle(wrap(index), force);
     wake();
   };
 
   const windowIsOpen = () => document.querySelector('dialog[open]') !== null;
 
-  const step = (direction: number) => settleOn(home + direction);
+  const step = (direction: number, force = 0) => settleOn(home + direction, force);
+  const push = (by: number) => onPush(Math.max(-1, Math.min(1, by)), wrap(home + Math.sign(by)));
 
   /* A trackpad keeps sending events long after the fingers have left it. Those
      must not push the next work away, so once a gesture has moved the belt it
@@ -640,7 +643,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     if (covered) {
       clearTimeout(wheel.timer);
       Object.assign(wheel, { travel: 0, spent: true, level: size, sign });
-      if (target !== home) { target = home; wake(); } // a half-made push is dropped
+      if (target !== home) { target = home; push(0); wake(); } // a half-made push is dropped
       return;
     }
 
@@ -658,7 +661,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     clearTimeout(wheel.timer);
     wheel.timer = window.setTimeout(() => {
       endWheel();
-      if (target !== home) { target = home; wake(); }
+      if (target !== home) { target = home; push(0); wake(); }
     }, LET_GO);
 
     if (wheel.spent || now - wheel.moved <= FEEL.hold) return;
@@ -673,8 +676,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
       wheel.spent = true;
       wheel.level = size;
       wheel.moved = now;
-      step(Math.sign(wheel.travel));
+      step(Math.sign(wheel.travel), Math.min(1, size / (FEEL.push * 1.5)));
     } else {
+      push(wheel.travel / FEEL.push);
       target = home + FEEL.give * wheel.travel / FEEL.push;
       wake();
     }
@@ -712,6 +716,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     if (Math.hypot(dx, dy) > TAP) dragged = true;
     drag.moved = Math.max(-1, Math.min(1, moved));
     target = home + drag.moved;
+    push(drag.moved / FEEL.swipe);
     wake();
   }, { signal });
 
@@ -721,8 +726,9 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
     drag = null;
     const flick = Math.abs(moved) > 0.04 && event.timeStamp - time < 250;
     const commit = event.type === 'pointerup' && (flick || Math.abs(moved) > FEEL.swipe);
-    if (commit) step(Math.sign(moved));
-    else if (target !== home) { target = home; wake(); }
+    const seconds = Math.max(0.05, (event.timeStamp - time) / 1000);
+    if (commit) step(Math.sign(moved), Math.min(1, Math.abs(moved) / seconds / 2.5));
+    else if (target !== home) { target = home; push(0); wake(); }
   };
   scene.addEventListener('pointerup', release, { signal });
   scene.addEventListener('pointercancel', release, { signal });
@@ -761,6 +767,7 @@ export function startBelt({ scene, canvas, grip, bezel, works, onSettle, onOpen 
   Object.assign(window, { Scene: {
     feel: FEEL,
     wave: WAVE,
+    word: WORD,
     gone: (value: number | null) => { held = value; wake(); },
     look: new Proxy(LOOK, { set: (o, key, value) => { Reflect.set(o, key, value); wake(); return true; } }),
     jump: (value: number) => { pos = target = home = value; velocity = 0; wake(); }
