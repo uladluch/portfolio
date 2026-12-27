@@ -408,7 +408,7 @@
     wake();
   };
 
-  const caseIsOpen = () => document.querySelector('.case') !== null;
+  const windowIsOpen = () => document.querySelector('dialog[open]') !== null;
 
   const step = (direction) => settleOn(home + direction);
 
@@ -428,7 +428,7 @@
 
   // On the window, so scrolling over the footer moves the belt too.
   window.addEventListener('wheel', (event) => {
-    if (caseIsOpen()) return; // the case scrolls, not the belt
+    if (windowIsOpen()) return; // the window scrolls, not the belt
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();
     if (drag) return;
@@ -525,7 +525,7 @@
 
   const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
-    if (caseIsOpen()) return;
+    if (windowIsOpen()) return;
     if (event.key === ' ' && event.target.closest('a, button')) return;
     if (event.target.closest('.app')) return; // arrow keys move between tabs there
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;

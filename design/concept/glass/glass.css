@@ -3,6 +3,7 @@
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./glass-window.css";
 @source "./liquid-glass/glass-tab-bar.tsx";
 @source "./liquid-glass/glass-button.tsx";
 @source "./liquid-glass/glass-card.tsx";
@@ -12,7 +13,7 @@
 
 @layer base {
   .app button,
-  .case button {
+  .glass-window__bar button {
     margin: 0;
     padding: 0;
     border: 0;
