@@ -17,7 +17,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const SOURCE = path.join(ROOT, 'main.css');
-const COPIES = [path.join(ROOT, 'design', 'concept', 'tokens.css')];
+const COPIES = [path.join(ROOT, 'design', 'concept', 'src', 'tokens.css')];
 
 const block = fs.readFileSync(SOURCE, 'utf8').match(/^:root \{[\s\S]*?^\}/m);
 if (!block) throw new Error('main.css has no :root block');

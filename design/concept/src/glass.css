@@ -1,0 +1,23 @@
+/* The utility classes the glass components are written with, and nothing else of Tailwind:
+   no reset, no other files scanned. Sizes and colours are set in scene.css. */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./liquid-glass/glass-tab-bar.tsx";
+@source "./liquid-glass/glass-button.tsx";
+@source "./liquid-glass/glass-card.tsx";
+
+/* The scene has no dark theme, whatever the system is set to. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  .app button,
+  .glass-window__bar button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+}

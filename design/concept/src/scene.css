@@ -1,0 +1,320 @@
+/* Colours, type and spacing come from tokens.css, the same tokens as luch.dev.
+   belt.ts reads --bg too: the belt's fringes blend into the page.
+
+   One fixed scene: the page never scrolls, only the belt of works does.
+   Layers, back to front: page, phone screen, belt (canvas), glass
+   toolbar and tab bar, iOS status bar and home indicator, phone bezel. */
+:root {
+  color-scheme: light;
+  /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
+  --phone-h: min(80vh, 127vw);
+  --phone-w: calc(var(--phone-h) * 495 / 1024);
+  --screen-w: calc(var(--phone-w) * 457 / 495);
+  --screen-h: calc(var(--phone-h) * 992 / 1024);
+  --pt: calc(var(--screen-w) / 393); /* one iOS point; the screen is 393 wide */
+  --strip: calc((100vh - var(--phone-h)) / 2);
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --phone-h: min(80dvh, 127vw);
+    --strip: calc((100dvh - var(--phone-h)) / 2);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Everything in it is fixed, so it needs a height of its own: the glass library
+   takes a box without one for empty and would see nothing behind the glass. */
+#root { height: 100%; }
+
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.scene:focus { outline: none; }
+
+.scene > .phone__screen,
+.scene > .app,
+.scene > .ios,
+.scene > .phone__bezel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.phone__screen {
+  width: var(--screen-w);
+  height: var(--screen-h);
+  border-radius: calc(var(--screen-w) * 0.16);
+  background: var(--surface-raised);
+  box-shadow: 0 0 calc(var(--phone-w) * 0.14) calc(var(--phone-w) * 0.03) rgb(0 0 0 / 0.1);
+}
+
+.phone__bezel {
+  width: var(--phone-w);
+  height: var(--phone-h);
+}
+
+/* System furniture, in iOS points, after the iOS 27 Builder kit in Figma
+   (5m5oqwldFER7TPj8NtTK9O: System Bar, Toolbar - Top, Tab Bar). It stays put while works pass under it. */
+.ios {
+  width: var(--screen-w);
+  height: var(--screen-h);
+  color: #000;
+}
+
+/* Two halves either side of the Dynamic Island, which is part of the bezel. */
+.ios__status {
+  display: flex;
+  justify-content: space-between;
+  height: calc(var(--pt) * 63.5);
+}
+
+.ios__time,
+.ios__icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--pt) * 136);
+}
+
+.ios__time {
+  padding-left: calc(var(--pt) * 10);
+  font: 600 calc(var(--pt) * 17.67) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+
+.ios__icons {
+  gap: calc(var(--pt) * 8);
+  padding-right: calc(var(--pt) * 10);
+}
+
+.ios__icons svg {
+  flex: none;
+  width: calc(var(--pt) * var(--w));
+  fill: currentColor;
+}
+
+.ios__home {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pt) * 8);
+  width: calc(var(--pt) * 139);
+  height: calc(var(--pt) * 5);
+  border-radius: var(--radius-button);
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+/* As iOS does in apps that ask for it: shown at first, then out of the way. The
+   wait starts once the glass of the tab bar is drawn. */
+.app:has(.tabs [data-glass-tone]) ~ .ios .ios__home { animation: home-hide 0.5s ease-out 3s forwards; }
+
+@keyframes home-hide { to { opacity: 0; } }
+
+/* The app in the phone, app-bars.tsx. Only its controls take the pointer. */
+.app {
+  width: var(--screen-w);
+  height: var(--screen-h);
+  color: #000;
+}
+
+/* Title Display Mode = Large: a row of 44 under the status bar, the title below. */
+.toolbar {
+  position: absolute;
+  top: calc(var(--pt) * 62);
+  left: calc(var(--pt) * 16);
+  right: calc(var(--pt) * 16);
+  --symbol: 17;
+}
+
+.toolbar__bar {
+  display: flex;
+  justify-content: space-between;
+  visibility: hidden; /* no actions yet; the row keeps its height, as on a device */
+}
+
+.toolbar__bar button {
+  width: calc(var(--pt) * 44);
+  height: calc(var(--pt) * 44);
+  padding: 0;
+  pointer-events: auto;
+}
+
+.toolbar__title {
+  margin: calc(var(--pt) * 8) 0 0;
+  font: 700 calc(var(--pt) * 34) / calc(41 / 34) -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-sans);
+  letter-spacing: calc(var(--pt) * 0.4);
+}
+
+/* The tab bar floats over the home indicator. The glass library builds it for a
+   real screen, in px; here it gets the points of this phone. As on a device, the
+   bar fills the width between margins of 21 whatever the number of tabs. */
+.tabs {
+  position: absolute;
+  left: calc(var(--pt) * 21);
+  right: calc(var(--pt) * 21);
+  bottom: calc(var(--pt) * 21);
+  pointer-events: auto;
+  --symbol: 18;
+  --tab-bar-accent: #08f; /* Accents/Blue, the system blue since iOS 26 */
+}
+
+.tabs > div,
+.tabs > * > div { width: 100% !important; } /* the library sets its width inline */
+
+.tabs [role="tablist"] {
+  height: calc(var(--pt) * 62);
+  touch-action: none;
+}
+
+.tabs [role="tab"] {
+  gap: var(--pt);
+  font: 600 calc(var(--pt) * 10) / 1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+
+.tabs [role="tab"] > span:first-child {
+  width: calc(var(--pt) * 28);
+  height: calc(var(--pt) * 28);
+}
+
+/* Symbols are drawn at the large scale, 18pt in tabs and 17pt in the toolbar, each
+   in its own frame. They were exported at 28pt, medium scale. */
+.app svg {
+  width: calc(var(--pt) * var(--w) * var(--symbol) * 1.28 / 28);
+  height: auto;
+}
+
+/* The work inside the phone: as wide as the content, 16 from each side like the
+   title, and 24 clear of the title and of the tab bar.
+   belt.ts draws every work of the belt at this size, and this is the one place
+   a mouse can take hold of it. */
+.grip {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--screen-h) / 2 + var(--pt) * 179);
+  width: calc(var(--screen-w) - var(--pt) * 32);
+  height: calc(var(--screen-h) - var(--pt) * (179 + 107));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--pt) * 34);
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.grip:focus-visible { outline: 3px solid #08f; outline-offset: 3px; }
+.grip:active { cursor: grabbing; }
+
+.belt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Logo above the phone, company line below it: one quiet pair, each centred in
+   the strip the phone leaves free, and never far from the edge of the window. */
+.mark,
+.colophon {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(var(--strip), 96px);
+  color: var(--ink-muted);
+  pointer-events: none; /* the belt stays draggable underneath */
+}
+
+.mark { top: 0; }
+
+.mark a {
+  padding: var(--space-2);
+  border-radius: var(--radius-button);
+  color: inherit;
+  pointer-events: auto;
+}
+
+/* As on luch.dev: turns only under the pointer, 31.2 degrees a second, and
+   keeps the angle it reached when the pointer leaves. */
+.mark svg {
+  display: block;
+  animation: mark-spin 11.54s linear infinite paused;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark a:hover svg { animation-play-state: running; }
+
+@keyframes mark-spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mark svg { animation: none; }
+}
+
+.colophon {
+  bottom: 0;
+  font: var(--text-small) var(--font-sans);
+}
+
+.colophon p { margin: 0; }
+
+.colophon a {
+  color: inherit;
+  text-decoration: underline;
+  pointer-events: auto;
+}
+
+/* What is in the case study window. The window itself is glass-window.css. */
+.case__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 22px; /* concentric with the card: 38 less the margin of 16 */
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.case__draft {
+  display: grid;
+  gap: 12px;
+  padding: 32px 16px 16px;
+}
+.case__draft i,
+.case__draft b { border-radius: 8px; background: rgb(0 0 0 / 0.06); }
+.case__draft i { height: 16px; }
+.case__draft i:first-child { width: 40%; height: 28px; margin-bottom: 8px; }
+.case__draft i:nth-child(4),
+.case__draft i:nth-child(8) { width: 70%; }
+.case__draft b { height: 280px; margin: 20px 0; border-radius: 22px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

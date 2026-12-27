@@ -4,62 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Portfolio carousel concept</title>
-  <meta name="claude:search" content="A full-screen, non-scrolling carousel prototype. An iPhone stands still in the centre while coloured squares slide through its screen as you scroll, swipe or press the arrow keys. Squares near the left and right edges stretch, blur and split into rainbow fringes like glass. A small grey logo sits above the phone and a company line below it." />
+  <meta name="claude:search" content="A full-screen, non-scrolling carousel prototype. An iPhone stands still in the centre while coloured cards slide through its screen as you scroll, swipe or press the arrow keys. Cards near the left and right edges stretch, blur and split into rainbow fringes like glass. A small grey logo sits above the phone and a company line below it." />
   <meta name="robots" content="noindex" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="tokens.css" />
-  <link rel="stylesheet" href="scene.css" />
 </head>
 <body>
-  <header class="mark">
-    <!-- An empty href reloads the page. -->
-    <a href="" aria-label="Ulad Luch, reload the page">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="4.07762" y="8.62601" width="5.89029" height="11.0441" rx="2.94514" transform="rotate(-19.0388 4.07762 8.62601)" />
-        <path d="M21.6327 18.3711C22.2144 17.7429 22.8528 17.3737 23.6775 17.4289C25.393 17.5441 26.4519 19.4579 25.6023 20.9651C25.3008 21.4999 24.7184 22.1161 24.0698 22.6851C23.4048 23.2685 22.6058 23.8577 21.8095 24.3319C19.3467 25.7983 16.2598 26.4867 13.3954 26.2096C11.984 26.073 11.0403 25.8552 10.482 25.0269C9.60389 23.7238 10.14 21.9217 11.6501 21.4006C11.8603 21.3281 12.0648 21.2828 12.3258 21.2811C12.5563 21.2796 12.8152 21.3131 13.1284 21.3616C16.3454 21.8592 19.3922 20.7905 21.6327 18.3711Z" />
-        <path d="M16.394 4.27461C17.94 3.7412 19.6156 4.58113 20.1483 6.12479L21.8421 11.0331C22.3748 12.5768 21.5738 14.2713 20.0279 14.8049C18.4818 15.3384 16.8064 14.4984 16.2737 12.9547L14.5799 8.04636C14.0472 6.50264 14.848 4.80812 16.394 4.27461Z" />
-      </svg>
-    </a>
-  </header>
-
-  <main class="scene" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Work">
-    <div class="phone__screen"></div>
-    <canvas class="belt" aria-hidden="true"></canvas>
-    <div class="ios" aria-hidden="true">
-      <div class="ios__status">
-        <span class="ios__time">9:41</span>
-        <span class="ios__icons">
-          <svg viewBox="0 0 19.2 12.2" style="--w: 19.2">
-            <rect x="0" y="8.2" width="3.2" height="4" rx="1" />
-            <rect x="5.33" y="5.8" width="3.2" height="6.4" rx="1" />
-            <rect x="10.67" y="3" width="3.2" height="9.2" rx="1" />
-            <rect x="16" y="0" width="3.2" height="12.2" rx="1" />
-          </svg>
-          <svg viewBox="0 0 17.1 12.2" style="--w: 17.1">
-            <path d="M0.84 4.49A10.9 10.9 0 0 1 16.26 4.49" fill="none" stroke="currentColor" stroke-width="2.4" />
-            <path d="M3.67 7.32A6.9 6.9 0 0 1 13.43 7.32" fill="none" stroke="currentColor" stroke-width="2.4" />
-            <path d="M8.55 12.2 5.93 9.58A3.7 3.7 0 0 1 11.17 9.58Z" />
-          </svg>
-          <svg viewBox="0 0 27.4 13" style="--w: 27.4">
-            <rect x="0.5" y="0.5" width="24" height="12" rx="3.8" fill="none" stroke="currentColor" opacity="0.35" />
-            <path d="M26 4.6v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" opacity="0.4" />
-            <rect x="2" y="2" width="21" height="9" rx="2.5" />
-          </svg>
-        </span>
-      </div>
-      <div class="ios__home"></div>
-    </div>
-    <img class="phone__bezel" src="bezel.webp" width="990" height="2048" alt="" draggable="false" />
-    <div class="grip"></div>
-    <p class="visually-hidden" aria-live="polite"></p>
-  </main>
-
-  <footer class="colophon">
-    <p><a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d" target="_blank" rel="noopener noreferrer">Luch Dev, NIP: PL1133202275</a>, 2026</p>
-  </footer>
-
-  <script src="scene.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

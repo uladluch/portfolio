@@ -1,0 +1,94 @@
+/* GlassWindow, over everything. A dialog as large as the page, so a
+   press beside the card closes it. Radius, bar and type follow Sheet and
+   Toolbar - Top (Inline) of the kit; here one point is one px. */
+.glass-window {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: min(24px, 4vw);
+  border: 0;
+  background: none;
+  color: #000;
+  overflow: hidden;
+}
+.glass-window:focus { outline: none; }
+
+.glass-window::backdrop {
+  background: rgb(0 0 0 / 0.2);
+  animation: glass-window-fade 0.3s ease-out both;
+}
+
+.glass-window__card {
+  position: relative;
+  width: min(760px, 100%);
+  height: 100%;
+  border-radius: 38px;
+  animation: glass-window-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-window[data-leaving]::backdrop { animation: glass-window-fade-out 0.22s ease-in both; }
+.glass-window[data-leaving] .glass-window__card { animation: glass-window-out 0.22s ease-in both; }
+
+@keyframes glass-window-fade { from { opacity: 0; } }
+/* A name of its own: an animation that keeps its name does not start again. */
+@keyframes glass-window-fade-out { to { opacity: 0; } }
+@keyframes glass-window-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
+@keyframes glass-window-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+.glass-window__bar {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.glass-window__bar h2 {
+  grid-column: 2;
+  margin: 0;
+  overflow: hidden;
+  font: 600 17px / 22px -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+  letter-spacing: -0.43px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-window__bar button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+/* The symbol is 17pt at the large scale, exported at 28pt, medium scale. */
+.glass-window__bar svg {
+  width: calc(1px * var(--w) * 17 * 1.28 / 28);
+  height: auto;
+}
+
+/* The content scrolls under the bar and fades out there. */
+.glass-window__scroll {
+  position: absolute;
+  inset: 0;
+  padding: 76px 16px 16px;
+  border-radius: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent 44px, #000 76px);
+}
+.glass-window__scroll:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-window__card { animation-name: glass-window-fade; }
+  .glass-window[data-leaving] .glass-window__card { animation-name: glass-window-fade-out; }
+}
