@@ -128,7 +128,7 @@
   .glass-window {
     --below: 60px;
     place-items: end stretch;
-    padding: calc(env(safe-area-inset-top) + 40px) 0 0;
+    padding: calc(env(safe-area-inset-top) + 8px) 0 0; /* a sliver of the page stays */
   }
   .glass-window__card {
     width: 100%;
