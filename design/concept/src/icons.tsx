@@ -2,7 +2,7 @@
  * SF Symbols (Apple), exported as outlines from the system on a Mac, weight
  * medium. Apple licenses them for apps on its own platforms, not for websites: swap
  * them before the page goes public. Each viewBox is the symbol's own frame, so they align as in iOS; --w is
- * its width, for ../scene.css.
+ * its width, for scene.css.
  */
 const symbol = (viewBox: string, d: string) => (
   <svg viewBox={viewBox} style={{ ['--w' as string]: viewBox.split(' ')[2] }} fill="currentColor">

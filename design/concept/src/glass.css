@@ -1,9 +1,8 @@
 /* The utility classes the glass components are written with, and nothing else of Tailwind:
-   no reset, no other files scanned. Sizes and colours are set in ../scene.css. */
+   no reset, no other files scanned. Sizes and colours are set in scene.css. */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@import "./glass-window.css";
 @source "./liquid-glass/glass-tab-bar.tsx";
 @source "./liquid-glass/glass-button.tsx";
 @source "./liquid-glass/glass-card.tsx";

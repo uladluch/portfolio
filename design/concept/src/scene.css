@@ -1,5 +1,5 @@
 /* Colours, type and spacing come from tokens.css, the same tokens as luch.dev.
-   scene.js reads --bg too: the belt's fringes blend into the page.
+   belt.ts reads --bg too: the belt's fringes blend into the page.
 
    One fixed scene: the page never scrolls, only the belt of works does.
    Layers, back to front: page, phone screen, belt (canvas), glass
@@ -32,6 +32,10 @@ html, body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
+
+/* Everything in it is fixed, so it needs a height of its own: the glass library
+   takes a box without one for empty and would see nothing behind the glass. */
+#root { height: 100%; }
 
 .scene {
   position: fixed;
@@ -123,7 +127,7 @@ html, body {
 
 @keyframes home-hide { to { opacity: 0; } }
 
-/* The app in the phone, drawn by glass.js. Only its controls take the pointer. */
+/* The app in the phone, app-bars.tsx. Only its controls take the pointer. */
 .app {
   width: var(--screen-w);
   height: var(--screen-h);
@@ -198,7 +202,7 @@ html, body {
 
 /* The work inside the phone: as wide as the content, 16 from each side like the
    title, and 24 clear of the title and of the tab bar.
-   scene.js draws every work of the belt at this size, and this is the one place
+   belt.ts draws every work of the belt at this size, and this is the one place
    a mouse can take hold of it. */
 .grip {
   position: absolute;
@@ -283,7 +287,7 @@ html, body {
   pointer-events: auto;
 }
 
-/* What is in the case study window. The window itself is glass/glass-window.css. */
+/* What is in the case study window. The window itself is glass-window.css. */
 .case__cover {
   display: block;
   width: 100%;

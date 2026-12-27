@@ -3,15 +3,13 @@
  *
  * The glass comes from https://liquidglass.onemorethink.dev (MIT); the files in
  * liquid-glass/ are untouched copies, so they can be replaced by newer ones.
- * Sizes and places are set in ../scene.css, in iOS points.
+ * Sizes and places are set in scene.css, in iOS points.
  *
  * Portfolio is the belt. The other sections only change the title so far, and
- * the two toolbar buttons are placeholders, hidden in ../scene.css.
+ * the two toolbar buttons are placeholders, hidden in scene.css.
  */
 import { useState } from 'react'
-import { createRoot } from 'react-dom/client'
 
-import { CaseStudy } from './case'
 import { aboutIcon, blogIcon, conceptsIcon, contactIcon, portfolioIcon, starIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassTabBar } from './liquid-glass/glass-tab-bar'
@@ -24,7 +22,7 @@ const SECTIONS = [
   { value: 'contact', label: 'Contact', icon: contactIcon },
 ]
 
-function App() {
+export function AppBars() {
   const [section, setSection] = useState('portfolio')
   return (
     <>
@@ -41,9 +39,3 @@ function App() {
     </>
   )
 }
-
-const root = document.querySelector('.app')
-if (root) createRoot(root).render(<App />)
-
-const over = document.querySelector('.over')
-if (over) createRoot(over).render(<CaseStudy />)

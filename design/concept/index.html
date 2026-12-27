@@ -9,61 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="tokens.css" />
-  <link rel="stylesheet" href="glass.css" />
-  <link rel="stylesheet" href="scene.css" />
 </head>
 <body>
-  <header class="mark">
-    <!-- An empty href reloads the page. -->
-    <a href="" aria-label="Ulad Luch, reload the page">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="4.07762" y="8.62601" width="5.89029" height="11.0441" rx="2.94514" transform="rotate(-19.0388 4.07762 8.62601)" />
-        <path d="M21.6327 18.3711C22.2144 17.7429 22.8528 17.3737 23.6775 17.4289C25.393 17.5441 26.4519 19.4579 25.6023 20.9651C25.3008 21.4999 24.7184 22.1161 24.0698 22.6851C23.4048 23.2685 22.6058 23.8577 21.8095 24.3319C19.3467 25.7983 16.2598 26.4867 13.3954 26.2096C11.984 26.073 11.0403 25.8552 10.482 25.0269C9.60389 23.7238 10.14 21.9217 11.6501 21.4006C11.8603 21.3281 12.0648 21.2828 12.3258 21.2811C12.5563 21.2796 12.8152 21.3131 13.1284 21.3616C16.3454 21.8592 19.3922 20.7905 21.6327 18.3711Z" />
-        <path d="M16.394 4.27461C17.94 3.7412 19.6156 4.58113 20.1483 6.12479L21.8421 11.0331C22.3748 12.5768 21.5738 14.2713 20.0279 14.8049C18.4818 15.3384 16.8064 14.4984 16.2737 12.9547L14.5799 8.04636C14.0472 6.50264 14.848 4.80812 16.394 4.27461Z" />
-      </svg>
-    </a>
-  </header>
-
-  <main class="scene" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Work">
-    <div class="phone__screen"></div>
-    <canvas class="belt" aria-hidden="true"></canvas>
-    <div class="app"></div>
-    <!-- data-glass-skip: as in iOS, the glass does not bend the home indicator. -->
-    <div class="ios" aria-hidden="true" data-glass-skip>
-      <div class="ios__status">
-        <span class="ios__time">9:41</span>
-        <span class="ios__icons">
-          <svg viewBox="0 0 20.33 13.67" style="--w: 20.33">
-            <rect y="7.34" width="3.33" height="6.33" rx="1.665" />
-            <rect x="5.67" y="5" width="3.33" height="8.67" rx="1.665" />
-            <rect x="11.33" y="2.67" width="3.33" height="11" rx="1.665" />
-            <rect x="17" width="3.33" height="13.67" rx="1.665" />
-          </svg>
-          <svg viewBox="0 0 19.333 14.333" style="--w: 19.333">
-            <path fill-rule="evenodd" d="M0.41593 5.543C0.90193 6.044 1.65993 5.958 2.27493 5.414C4.30593 3.581 6.83693 2.635 9.66893 2.635C12.5009 2.635 15.0459 3.609 17.0629 5.414C17.6639 5.973 18.4219 6.03 18.9219 5.543C19.4229 5.027 19.4939 4.254 18.9789 3.71C16.8339 1.518 13.3299 0 9.66893 0C6.00793 0 2.48993 1.533 0.35893 3.724C-0.15607 4.254 -0.0990695 5.027 0.41593 5.557V5.543ZM3.94793 9.138C4.50593 9.682 5.22093 9.625 5.85093 9.109C6.87993 8.293 8.25293 7.734 9.66893 7.749C11.0709 7.749 12.4439 8.293 13.4879 9.123C14.1169 9.639 14.8599 9.668 15.4039 9.123C15.9329 8.579 16.0189 7.749 15.4609 7.233C14.0739 5.987 11.9859 5.113 9.68293 5.113C7.38093 5.113 5.27793 5.987 3.90593 7.233C3.41893 7.691 3.31893 8.479 3.96293 9.138H3.94793ZM8.72493 13.893C9.33993 14.48 9.98393 14.48 10.5989 13.893L11.7569 12.776C12.3719 12.174 12.5009 11.415 11.7999 10.899C11.2139 10.484 10.4699 10.212 9.66893 10.212C8.86793 10.212 8.10993 10.484 7.53793 10.914C6.83693 11.415 6.97993 12.188 7.59493 12.776L8.73893 13.893H8.72493Z" />
-          </svg>
-          <svg viewBox="0 0 29.33 13.67" style="--w: 29.33">
-            <path d="M0 6.39999C0 4.15979 0 3.03969 0.435974 2.18404C0.819467 1.43139 1.43139 0.819467 2.18404 0.435974C3.03969 0 4.15979 0 6.4 0H19.93C22.1702 0 23.2903 0 24.146 0.435974C24.8986 0.819467 25.5105 1.43139 25.894 2.18404C26.33 3.03969 26.33 4.15979 26.33 6.4V7.27001C26.33 9.51021 26.33 10.6303 25.894 11.486C25.5105 12.2386 24.8986 12.8505 24.146 13.234C23.2903 13.67 22.1702 13.67 19.93 13.67H6.4C4.15979 13.67 3.03969 13.67 2.18404 13.234C1.43139 12.8505 0.819467 12.2386 0.435974 11.486C0 10.6303 0 9.51021 0 7.27V6.39999Z" />
-            <path fill-rule="evenodd" d="M27.33 4.335V9.335C27.932 9.197 29.33 8.085 29.33 6.835C29.33 5.585 27.932 4.473 27.33 4.335Z" />
-          </svg>
-        </span>
-      </div>
-      <div class="ios__home"></div>
-    </div>
-    <img class="phone__bezel" src="bezel.webp" width="990" height="2048" alt="" draggable="false" />
-    <button class="grip" type="button"></button>
-    <p class="visually-hidden" aria-live="polite"></p>
-  </main>
-
-  <footer class="colophon">
-    <p><a href="https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d" target="_blank" rel="noopener noreferrer">Luch Dev, NIP: PL1133202275</a>, © 2026</p>
-  </footer>
-
-  <!-- The case study window, by glass.js. -->
-  <div class="over"></div>
-
-  <script src="scene.js"></script>
-  <script src="glass.js" defer></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

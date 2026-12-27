@@ -1,0 +1,15 @@
+# design.luch.dev, the new design
+
+Vite, React and TypeScript. Not deployed yet: the live site is `../public`.
+
+```sh
+npm install
+npm run dev      # http://localhost:4556, updates as files change
+npm run build    # type check, then the site in dist/
+```
+
+- `src/main.tsx` puts the page together; `src/works.ts` is the list of works.
+- `src/belt.ts` moves and draws the works (WebGL 2), outside of React.
+- `src/glass-window.tsx` is the glass window for any content; `src/case-study.tsx` uses it.
+- `src/liquid-glass/` are untouched copies from https://liquidglass.onemorethink.dev (MIT).
+- `src/tokens.css` is generated from the luch.dev `main.css`: run `npm run tokens` in the repository root.
