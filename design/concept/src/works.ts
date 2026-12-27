@@ -10,14 +10,15 @@ export type Work = {
   title: string
   cover: string
   color: string // stands in until the cover loads
+  role: 'Product' | 'Growth' // names the page while this work is in the phone
 }
 
 export const WORKS: Work[] = [
-  { title: 'Serene', cover: serenePortrait, color: '#8fb4d8' },
-  { title: 'Calorie Counter', cover: calorieIcon, color: '#8bc53f' },
-  { title: 'Serene', cover: sereneLogo, color: '#c9a8f5' },
-  { title: 'Calorie Counter', cover: calorieChart, color: '#ff6a3d' },
-  { title: 'Serene', cover: sereneSky, color: '#b48fd0' },
-  { title: 'Serene', cover: sereneJacket, color: '#c9c02a' },
-  { title: 'Stream Vision 2', cover: streamVision, color: '#1768f5' },
+  { title: 'Serene', cover: serenePortrait, color: '#8fb4d8', role: 'Product' },
+  { title: 'Calorie Counter', cover: calorieIcon, color: '#8bc53f', role: 'Product' },
+  { title: 'Serene', cover: sereneLogo, color: '#c9a8f5', role: 'Growth' },
+  { title: 'Calorie Counter', cover: calorieChart, color: '#ff6a3d', role: 'Product' },
+  { title: 'Serene', cover: sereneSky, color: '#b48fd0', role: 'Growth' },
+  { title: 'Serene', cover: sereneJacket, color: '#c9c02a', role: 'Growth' },
+  { title: 'Stream Vision 2', cover: streamVision, color: '#1768f5', role: 'Product' },
 ]

@@ -11,12 +11,17 @@ import { startBelt } from './belt'
 import { SystemBars } from './system-bars'
 import type { Work } from './works'
 
-export function Scene({ works, onOpen }: { works: Work[]; onOpen: (work: Work) => void }) {
+// onFocus: the belt has let go for another work; back is true when it is the one before.
+type Props = { works: Work[]; onOpen: (work: Work) => void; onFocus: (work: Work, back: boolean) => void }
+
+export function Scene({ works, onOpen, onFocus }: Props) {
   const scene = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const grip = useRef<HTMLButtonElement>(null)
   const bezel = useRef<HTMLImageElement>(null)
   const open = useRef(onOpen)
+  const focus = useRef(onFocus)
+  const focused = useRef(0)
   const belt = useRef<ReturnType<typeof startBelt>>(null)
   const [section, setSection] = useState('portfolio')
   const away = section !== 'portfolio'
@@ -24,6 +29,7 @@ export function Scene({ works, onOpen }: { works: Work[]; onOpen: (work: Work) =
 
   useEffect(() => {
     open.current = onOpen
+    focus.current = onFocus
   })
 
   useEffect(() => {
@@ -33,7 +39,12 @@ export function Scene({ works, onOpen }: { works: Work[]; onOpen: (work: Work) =
       grip: grip.current!,
       bezel: bezel.current!,
       works,
-      onSettle: setIndex,
+      onSettle: (at) => {
+        setIndex(at)
+        const ahead = (at - focused.current + works.length) % works.length
+        focused.current = at
+        focus.current(works[at], ahead > works.length / 2)
+      },
       onOpen: (at) => open.current(works[at]),
     })
     belt.current = started

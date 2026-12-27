@@ -1,12 +1,54 @@
-/* What stands around the phone: the logo under it, then the company line at the foot of the window. */
+/* What stands around the phone: the title above it, the logo under it, then the
+   company line at the foot of the window. */
+
+import { useLayoutEffect, useRef, useState } from 'react'
+
+import type { Work } from './works'
 
 const COMPANY = 'https://aplikacja.ceidg.gov.pl/ceidg/ceidg.public.ui/SearchDetails.aspx?Id=a3847b43-9b0c-48a3-9d44-205eeeb48f9d'
+
+/**
+ * The title above the phone. Its middle word follows the work in the phone, the
+ * way iOS turns a number over: the old word leaves upwards and the new one comes
+ * from below, or the other way round on the way back.
+ */
+export function Headline({ role, back }: { role: Work['role']; back: boolean }) {
+  // The word that is leaving, and a count that starts the two animations anew.
+  const [word, setWord] = useState({ now: role, was: null as Work['role'] | null, turn: 0 })
+  if (word.now !== role) setWord({ now: role, was: word.now, turn: word.turn + 1 })
+
+  // The place for the word is as wide as the word, and glides there, so the
+  // words on both sides move with it.
+  const current = useRef<HTMLSpanElement>(null)
+  const [width, setWidth] = useState<number>()
+  useLayoutEffect(() => {
+    const span = current.current!
+    const measure = () => setWidth(span.getBoundingClientRect().width)
+    measure()
+    const watch = new ResizeObserver(measure) // the window and the font change it too
+    watch.observe(span)
+    return () => watch.disconnect()
+  }, [word.turn])
+
+  return (
+    <div className="headline">
+      {/* The page's heading, for screen readers and search: it stays the same. */}
+      <h1>Ulad Luch, iOS product and growth designer</h1>
+      <p aria-hidden="true" data-back={back || undefined}>
+        <span>iOS</span>
+        <span className="headline__word" style={{ width }}>
+          <span key={word.turn} ref={current} className={word.was ? 'headline__in' : undefined} data-role={word.now}>{word.now}</span>
+          {word.was && <span key={-word.turn} className="headline__out" data-role={word.was}>{word.was}</span>}
+        </span>
+        <span>Designer</span>
+      </p>
+    </div>
+  )
+}
 
 export function Mark() {
   return (
     <header className="masthead">
-      {/* The page's heading, for screen readers and search only. */}
-      <h1>Luch Dev, iOS product designer</h1>
       {/* An empty href reloads the page. */}
       <a className="mark" href="" aria-label="Ulad Luch, reload the page">
         <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">

@@ -257,7 +257,25 @@ html, body {
 }
 
 /* Read and indexed, not drawn. */
-.masthead h1 {
+
+/* The logo above the phone, halfway between the window's edge and the phone,
+   measured to its strokes. The company line sits at the foot of the window. */
+.headline {
+  /* The system green and red of iOS 26. */
+  --role-product: #34c759;
+  --role-growth: #ff383c;
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--strip);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.headline h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -266,9 +284,45 @@ html, body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* The logo above the phone, halfway between the window's edge and the phone,
-   measured to its strokes. The company line sits at the foot of the window. */
+/* In a line one em high Inter's capitals are in the middle, so there is as much
+   room above them as between the baseline and the phone. */
+.headline p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.26em;
+  margin: 0;
+  font: var(--text-display) var(--font-sans);
+  font-size: min(28px, var(--strip) * 0.32);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.headline__word {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.headline__word > span { flex: none; font-weight: 700; }
+.headline__word > [data-role="Product"] { color: var(--role-product); }
+.headline__word > [data-role="Growth"] { color: var(--role-growth); }
+.headline__out {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: headline-out 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+.headline__in { animation: headline-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.headline p[data-back] { --turn: -1; }
+@keyframes headline-in { from { opacity: 0; translate: 0 calc(var(--turn, 1) * 0.6em); filter: blur(5px); } }
+@keyframes headline-out { to { opacity: 0; translate: 0 calc(var(--turn, 1) * -0.6em); filter: blur(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .headline__word { transition: none; }
+  .headline__in { animation: none; }
+  .headline__out { display: none; }
+}
 .masthead,
 .colophon {
   position: fixed;
@@ -410,6 +464,7 @@ html, body {
   .phone__bezel { visibility: hidden; }
 
   .ios,
+  .headline,
   .masthead .mark,
   .colophon { display: none; }
 
