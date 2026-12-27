@@ -355,7 +355,7 @@
 
   scene.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return; // ctrl+click is a right click on a Mac
-    if (event.target.closest('.tabs')) return; // the tab bar has a drag of its own
+    if (event.target.closest('.app')) return; // the bars in the phone have a drag of their own
     // A mouse scrolls, and drags only the work in the phone. A finger has no
     // wheel, so it can swipe anywhere.
     if (event.pointerType === 'mouse' && !event.target.closest('.grip')) return;
@@ -391,7 +391,7 @@
   const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
     if (event.key === ' ' && event.target.closest('a, button')) return;
-    if (event.target.closest('.tabs')) return; // arrow keys move between tabs there
+    if (event.target.closest('.app')) return; // arrow keys move between tabs there
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     endWheel();

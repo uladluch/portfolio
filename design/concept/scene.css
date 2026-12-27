@@ -3,7 +3,7 @@
 
    One fixed scene: the page never scrolls, only the belt of works does.
    Layers, back to front: page, phone screen, belt (canvas), glass
-   tab bar, iOS status bar and home indicator, phone bezel. */
+   toolbar and tab bar, iOS status bar and home indicator, phone bezel. */
 :root {
   color-scheme: light;
   /* The bezel artwork is 495 x 1024; its screen opening is 457 x 992. */
@@ -44,6 +44,7 @@ html, body {
 .scene:focus { outline: none; }
 
 .scene > .phone__screen,
+.scene > .app,
 .scene > .ios,
 .scene > .phone__bezel {
   position: absolute;
@@ -66,7 +67,8 @@ html, body {
   height: var(--phone-h);
 }
 
-/* System furniture, in iOS points. It stays put while works pass under it. */
+/* System furniture, in iOS points, after the iOS 27 Builder kit in Figma
+   (5m5oqwldFER7TPj8NtTK9O: System Bar, Toolbar - Top, Tab Bar). It stays put while works pass under it. */
 .ios {
   width: var(--screen-w);
   height: var(--screen-h);
@@ -90,11 +92,11 @@ html, body {
 
 .ios__time {
   padding-left: calc(var(--pt) * 10);
-  font: 600 calc(var(--pt) * 17) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+  font: 600 calc(var(--pt) * 17.67) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
 }
 
 .ios__icons {
-  gap: calc(var(--pt) * 7);
+  gap: calc(var(--pt) * 8);
   padding-right: calc(var(--pt) * 10);
 }
 
@@ -115,17 +117,55 @@ html, body {
   transform: translateX(-50%);
 }
 
-/* The tab bar floats over the home indicator. The glass library builds it for a
-   real screen, in px; these are its own sizes in the points of this phone. */
-.tabs {
-  position: absolute;
-  left: 50%;
-  bottom: calc((100% - var(--screen-h)) / 2 + var(--pt) * 21);
-  width: calc(var(--pt) * 274);
-  transform: translateX(-50%);
+/* The app in the phone, drawn by glass.js. Only its controls take the pointer. */
+.app {
+  width: var(--screen-w);
+  height: var(--screen-h);
+  color: #000;
 }
 
-.tabs > div { width: 100% !important; } /* the library sets its width inline */
+/* Title Display Mode = Large: a row of 44 under the status bar, the title below. */
+.toolbar {
+  position: absolute;
+  top: calc(var(--pt) * 62);
+  left: calc(var(--pt) * 16);
+  right: calc(var(--pt) * 16);
+  --symbol: 17;
+}
+
+.toolbar__bar {
+  display: flex;
+  justify-content: space-between;
+}
+
+.toolbar__bar button {
+  width: calc(var(--pt) * 44);
+  height: calc(var(--pt) * 44);
+  padding: 0;
+  pointer-events: auto;
+}
+
+.toolbar__title {
+  margin: calc(var(--pt) * 8) 0 0;
+  font: 700 calc(var(--pt) * 34) / calc(41 / 34) -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-sans);
+  letter-spacing: calc(var(--pt) * 0.4);
+}
+
+/* The tab bar floats over the home indicator. The glass library builds it for a
+   real screen, in px; here it gets the points of this phone. As on a device, the
+   bar fills the width between margins of 21 whatever the number of tabs. */
+.tabs {
+  position: absolute;
+  left: calc(var(--pt) * 21);
+  right: calc(var(--pt) * 21);
+  bottom: calc(var(--pt) * 21);
+  pointer-events: auto;
+  --symbol: 18;
+  --tab-bar-accent: #08f; /* Accents/Blue, the system blue since iOS 26 */
+}
+
+.tabs > div,
+.tabs > * > div { width: 100% !important; } /* the library sets its width inline */
 
 .tabs [role="tablist"] {
   height: calc(var(--pt) * 62);
@@ -140,6 +180,13 @@ html, body {
 .tabs [role="tab"] > span:first-child {
   width: calc(var(--pt) * 28);
   height: calc(var(--pt) * 28);
+}
+
+/* Symbols are drawn at the large scale, 18pt in tabs and 17pt in the toolbar, each
+   in its own frame. They were exported at 28pt, medium scale. */
+.app svg {
+  width: calc(var(--pt) * var(--w) * var(--symbol) * 1.28 / 28);
+  height: auto;
 }
 
 /* The work inside the phone: the one place a mouse can take hold of the belt. */
