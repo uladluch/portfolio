@@ -16,13 +16,13 @@
 (() => {
   // In belt order; the belt loops. The colour stands in until the cover loads.
   const WORKS = [
-    { cover: 'covers/serene-portrait.webp', color: '#8fb4d8' },
-    { cover: 'covers/calorie-icon.webp', color: '#8bc53f' },
-    { cover: 'covers/serene-logo.webp', color: '#c9a8f5' },
-    { cover: 'covers/calorie-chart.webp', color: '#ff6a3d' },
-    { cover: 'covers/serene-sky.webp', color: '#b48fd0' },
-    { cover: 'covers/serene-jacket.webp', color: '#c9c02a' },
-    { cover: 'covers/stream-vision.webp', color: '#1768f5' }
+    { title: 'Serene', cover: 'covers/serene-portrait.webp', color: '#8fb4d8' },
+    { title: 'Calorie Counter', cover: 'covers/calorie-icon.webp', color: '#8bc53f' },
+    { title: 'Serene', cover: 'covers/serene-logo.webp', color: '#c9a8f5' },
+    { title: 'Calorie Counter', cover: 'covers/calorie-chart.webp', color: '#ff6a3d' },
+    { title: 'Serene', cover: 'covers/serene-sky.webp', color: '#b48fd0' },
+    { title: 'Serene', cover: 'covers/serene-jacket.webp', color: '#c9c02a' },
+    { title: 'Stream Vision 2', cover: 'covers/stream-vision.webp', color: '#1768f5' }
   ];
   const COVER = [828, 1300]; // px a cover is kept at; the shape of the work in the phone
 
@@ -56,6 +56,7 @@
   };
   const PAUSE = 90;     // ms without wheel events that end a gesture's momentum
   const LET_GO = 350;   // ms without wheel events before a half-made push is forgotten
+  const TAP = 6;        // px a press may move and still be a tap
   const COAST = 450;    // ms; momentum fades faster than this, a hand does not
 
   const scene = document.querySelector('.scene');
@@ -401,9 +402,13 @@
 
   const settleOn = (index) => {
     target = home = index;
-    status.textContent = `Work ${wrap(index) + 1} of ${WORKS.length}`;
+    const { title } = WORKS[wrap(index)];
+    status.textContent = `Work ${wrap(index) + 1} of ${WORKS.length}, ${title}`;
+    grip.setAttribute('aria-label', `${title}, open the case study`);
     wake();
   };
+
+  const caseIsOpen = () => document.querySelector('.case') !== null;
 
   const step = (direction) => settleOn(home + direction);
 
@@ -423,6 +428,7 @@
 
   // On the window, so scrolling over the footer moves the belt too.
   window.addEventListener('wheel', (event) => {
+    if (caseIsOpen()) return; // the case scrolls, not the belt
     if (event.ctrlKey) return; // pinch to zoom stays with the browser
     event.preventDefault();
     if (drag) return;
@@ -472,6 +478,13 @@
   }, { passive: false });
 
   let drag = null;
+  let dragged = false; // the last press moved, so its click opens nothing
+
+  // A tap on the work in the phone opens its case study. The window is drawn by glass.js.
+  grip.addEventListener('click', () => {
+    if (dragged) { dragged = false; return; }
+    window.dispatchEvent(new CustomEvent('case:open', { detail: WORKS[wrap(home)] }));
+  });
 
   scene.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return; // ctrl+click is a right click on a Mac
@@ -480,6 +493,7 @@
     // wheel, so it can swipe anywhere.
     if (event.pointerType === 'mouse' && !event.target.closest('.grip')) return;
     endWheel();
+    dragged = false;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, moved: 0 };
     event.target.setPointerCapture(event.pointerId);
   });
@@ -490,6 +504,7 @@
     const dx = drag.x - event.clientX, dy = drag.y - event.clientY;
     // Swiping up or left both bring the next work, like scrolling down.
     const moved = (Math.abs(dx) >= Math.abs(dy) ? dx : dy) / pitch;
+    if (Math.hypot(dx, dy) > TAP) dragged = true;
     drag.moved = Math.max(-1, Math.min(1, moved));
     target = home + drag.moved;
     wake();
@@ -510,6 +525,7 @@
 
   const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
   window.addEventListener('keydown', (event) => {
+    if (caseIsOpen()) return;
     if (event.key === ' ' && event.target.closest('a, button')) return;
     if (event.target.closest('.app')) return; // arrow keys move between tabs there
     if (!(event.key in KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;

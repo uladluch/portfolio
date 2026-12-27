@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { CaseStudy } from './case'
 import { aboutIcon, blogIcon, conceptsIcon, contactIcon, portfolioIcon, starIcon } from './icons'
 import { GlassButton } from './liquid-glass/glass-button'
 import { GlassTabBar } from './liquid-glass/glass-tab-bar'
@@ -43,3 +44,6 @@ function App() {
 
 const root = document.querySelector('.app')
 if (root) createRoot(root).render(<App />)
+
+const over = document.querySelector('.over')
+if (over) createRoot(over).render(<CaseStudy />)
