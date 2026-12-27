@@ -292,7 +292,7 @@ html, body {
   gap: 0.26em;
   margin: 0;
   font: var(--text-display) var(--font-sans);
-  font-size: min(28px, var(--strip) * 0.32);
+  font-size: clamp(16px, var(--strip) * 0.28, 22px);
   line-height: 1;
   letter-spacing: var(--tracking-tight);
   color: var(--ink);
