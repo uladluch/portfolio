@@ -1,14 +1,12 @@
-# Ulad Luch
+# Luch Dev
 
-> Product & Growth Designer, focused on iOS apps: product design, growth, and SwiftUI development.
+> Luch Dev is an independent app publisher. We design, build and ship our own apps for iPhone and iPad.
 
-Personal portfolio at https://luch.dev. Case studies cover Calorie Counter
-(4.8-star rating, ~28% D30 retention) and Stream Vision 2 (90k DAU hardware
-companion app). Operates as Luch Dev, NIP PL1133202275, Poland.
+Website of Luch Dev at https://luch.dev, NIP PL1133202275, Poland.
 
 ## Pages
 
-- [Home & Portfolio](https://luch.dev/index.html.md): intro, positioning, and both case studies with metrics and store links
+- [Home](https://luch.dev/index.html.md): the apps published on the App Store, with store links
 
 ## Contact
 

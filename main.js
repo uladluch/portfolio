@@ -65,9 +65,9 @@
 
   /* The name shows itself as a page arrives and then withdraws. It is skipped
      on the very first mark, which only reports where the page opened, and for
-     the portfolio, which is where the page opens — a section does not need to
+     the App Store list, which is where the page opens — a section does not need to
      announce itself as the one you were already looking at. */
-  const SILENT = 'portfolio';
+  const SILENT = 'app-store';
 
   const announce = (name, id) => {
     if (!flag || !flagLabel || id === SILENT) return;

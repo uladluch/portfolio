@@ -4,7 +4,7 @@
  * apart, the way a sheet of glass bends what sits at its rim. Scrolling
  * itself is untouched.
  *
- * Only the portfolio stages take it. Each is redrawn on one fixed WebGL canvas, positioned from the DOM
+ * Only the App Store stages take it. Each is redrawn on one fixed WebGL canvas, positioned from the DOM
  * every frame; the real stage stays in the flow at opacity 0, so layout,
  * hover and the reel in main.js keep working and simply feed this their
  * current frame. The DOM stage is only hidden once its GL twin has actually
@@ -22,10 +22,10 @@
     return bail('the system asks for reduced motion');
 
   const belt = document.querySelector('.work');
-  /* Portfolio only. The panels after it are plain type, and bending those
+  /* App Store only. The panels after it are plain type, and bending those
      would read as a glitch rather than as glass. */
-  const stages = [...document.querySelectorAll('#portfolio .stage')];
-  if (!belt || !stages.length) return bail('no portfolio stage on this page');
+  const stages = [...document.querySelectorAll('#app-store .stage')];
+  if (!belt || !stages.length) return bail('no app stage on this page');
 
   const PARAMS = {
     fan: 0.42,       // how far the rim spreads, as a fraction of the distance from the centreline
